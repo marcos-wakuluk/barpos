@@ -1,0 +1,10 @@
+out
+dist
+release
+node_modules
+coverage
+src/core/shared/infrastructure/prisma/generated
+# Archivo generado por scripts/embed-migrations.ts
+src/core/shared/infrastructure/prisma/migrations.generated.ts
+prisma/migrations
+package-lock.json

@@ -1,0 +1,55 @@
+appId: app.barpos.pos
+productName: BarPOS
+copyright: Copyright © 2026 BarPOS
+
+directories:
+  output: release/${version}
+  buildResources: build
+
+files:
+  - out/**
+  - package.json
+  # El cliente Prisma generado viaja con la app: sin esto no hay base de datos.
+  - src/core/shared/infrastructure/prisma/generated/**
+  - '!**/*.map'
+  - '!**/*.ts'
+  - '!**/test/**'
+  - '!**/tests/**'
+  - '!**/.bin/**'
+
+# Fuera del asar: los nativos y el compilador WASM de Prisma no se pueden
+# cargar desde dentro de un archivo empaquetado (doc 09, cambio 5).
+asarUnpack:
+  - '**/*.node'
+  - '**/*.wasm'
+  - '**/node_modules/better-sqlite3/**'
+  - '**/generated/**'
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: ${productName}-Setup-${version}.${ext}
+  # TODO(v1.0): certificado EV obligatorio antes de vender (riesgo R-07).
+  signAndEditExecutable: true
+
+nsis:
+  oneClick: false
+  perMachine: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: BarPOS
+  installerLanguages: [es_ES]
+  language: '1034'
+  # Los datos del cliente NUNCA se borran al desinstalar. Innegociable.
+  deleteAppDataOnUninstall: false
+
+linux:
+  target: [AppImage]
+  category: Office
+
+npmRebuild: true
+buildDependenciesFromSource: false
+electronDownload:
+  cache: .cache/electron

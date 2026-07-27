@@ -1,0 +1,461 @@
+// BarPOS - Modelo de datos.
+// Fuente de verdad del diseno: docs/03-modelo-de-datos.md
+//
+// Convenciones (no negociables):
+//   - PK: String con UUIDv7 generado en la capa de aplicacion (ADR-004, ADR-017).
+//   - Dinero: Int en centavos, sufijo *Cents. Prohibido Float (ADR-005).
+//   - Fechas: UTC. La zona horaria se aplica solo al presentar.
+//   - Borrado: soft delete en catalogo y usuarios; jamas en ventas ni caja.
+//   - Sync: siteId + deviceId en todo hecho transaccional.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/core/shared/infrastructure/prisma/generated"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ─────────────────────────────────────────────────────────────
+//  IDENTIDAD DE LA INSTALACION
+// ─────────────────────────────────────────────────────────────
+
+model Site {
+  id        String   @id
+  name      String
+  timezone  String   @default("America/Argentina/Buenos_Aires")
+  currency  String   @default("ARS")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  devices      Device[]
+  users        User[]
+  cashSessions CashSession[]
+  sales        Sale[]
+
+  @@map("sites")
+}
+
+model Device {
+  id         String     @id
+  siteId     String
+  name       String
+  kind       String     @default("BAR")
+  machineId  String     @unique
+  lastSeenAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  site         Site          @relation(fields: [siteId], references: [id])
+  cashSessions CashSession[]
+  sales        Sale[]
+
+  @@index([siteId])
+  @@map("devices")
+}
+
+// ─────────────────────────────────────────────────────────────
+//  IDENTIDAD Y ACCESO
+// ─────────────────────────────────────────────────────────────
+
+model User {
+  id           String    @id
+  siteId       String
+  fullName     String
+  username     String
+  pinHash      String
+  roleId       String
+  isActive     Boolean   @default(true)
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  site Site @relation(fields: [siteId], references: [id])
+  role Role @relation(fields: [roleId], references: [id])
+
+  openedSessions  CashSession[]  @relation("SessionOpenedBy")
+  closedSessions  CashSession[]  @relation("SessionClosedBy")
+  sales           Sale[]         @relation("SaleCashier")
+  authorizedVoids Sale[]         @relation("SaleAuthorizedBy")
+  cashMovements   CashMovement[]
+  auditLogs       AuditLog[]
+
+  @@unique([siteId, username])
+  @@index([siteId, isActive])
+  @@map("users")
+}
+
+model Role {
+  id          String   @id
+  name        String   @unique
+  isSystem    Boolean  @default(false)
+  permissions String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users User[]
+
+  @@map("roles")
+}
+
+// ─────────────────────────────────────────────────────────────
+//  CATALOGO
+// ─────────────────────────────────────────────────────────────
+
+model Category {
+  id        String    @id
+  siteId    String
+  name      String
+  color     String
+  icon      String?
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  products Product[]
+
+  @@unique([siteId, name])
+  @@index([siteId, isActive, sortOrder])
+  @@map("categories")
+}
+
+model Product {
+  id         String    @id
+  siteId     String
+  categoryId String
+  name       String
+  shortName  String?
+  sku        String?
+  priceCents Int
+  color      String?
+  icon       String?
+  imagePath  String?
+  sortOrder  Int       @default(0)
+  isActive   Boolean   @default(true)
+  isFavorite Boolean   @default(false)
+  trackStock Boolean   @default(false)
+  stockQty   Int?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  category   Category        @relation(fields: [categoryId], references: [id])
+  priceItems PriceListItem[]
+  saleLines  SaleLine[]
+  priceLog   PriceChange[]
+
+  @@unique([siteId, sku])
+  @@index([siteId, isActive, categoryId, sortOrder])
+  @@index([siteId, isFavorite])
+  @@map("products")
+}
+
+/// Sin historial de precios, un reporte historico miente.
+model PriceChange {
+  id        String   @id
+  productId String
+  oldCents  Int
+  newCents  Int
+  changedBy String
+  changedAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([productId, changedAt])
+  @@map("price_changes")
+}
+
+model PriceList {
+  id        String    @id
+  siteId    String
+  name      String
+  isDefault Boolean   @default(false)
+  validFrom DateTime?
+  validTo   DateTime?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  items PriceListItem[]
+  sales Sale[]
+
+  @@index([siteId, isActive])
+  @@map("price_lists")
+}
+
+model PriceListItem {
+  id          String @id
+  priceListId String
+  productId   String
+  priceCents  Int
+
+  priceList PriceList @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [productId], references: [id])
+
+  @@unique([priceListId, productId])
+  @@map("price_list_items")
+}
+
+// ─────────────────────────────────────────────────────────────
+//  CAJA
+// ─────────────────────────────────────────────────────────────
+
+model CashSession {
+  id              String    @id
+  siteId          String
+  deviceId        String
+  sessionNumber   Int
+  businessDate    DateTime
+  status          String    @default("OPEN")
+  openedById      String
+  openedAt        DateTime  @default(now())
+  openingCents    Int
+  closedById      String?
+  closedAt        DateTime?
+  countedCents    Int?
+  expectedCents   Int?
+  differenceCents Int?
+  closingNote     String?
+
+  site     Site   @relation(fields: [siteId], references: [id])
+  device   Device @relation(fields: [deviceId], references: [id])
+  openedBy User   @relation("SessionOpenedBy", fields: [openedById], references: [id])
+  closedBy User?  @relation("SessionClosedBy", fields: [closedById], references: [id])
+
+  sales     Sale[]
+  movements CashMovement[]
+
+  @@unique([deviceId, sessionNumber])
+  @@index([siteId, businessDate])
+  @@index([siteId, status])
+  @@map("cash_sessions")
+}
+
+/// Todo movimiento de efectivo que NO es una venta.
+model CashMovement {
+  id          String   @id
+  sessionId   String
+  type        String
+  amountCents Int
+  reason      String
+  userId      String
+  createdAt   DateTime @default(now())
+
+  session CashSession @relation(fields: [sessionId], references: [id])
+  user    User        @relation(fields: [userId], references: [id])
+
+  @@index([sessionId, createdAt])
+  @@map("cash_movements")
+}
+
+// ─────────────────────────────────────────────────────────────
+//  VENTAS (append-only, inmutables - ADR-006)
+// ─────────────────────────────────────────────────────────────
+
+model Sale {
+  id            String   @id
+  siteId        String
+  deviceId      String
+  sessionId     String
+  saleNumber    Int
+  businessDate  DateTime
+  type          String   @default("SALE")
+  status        String   @default("COMPLETED")
+  subtotalCents Int
+  discountCents Int      @default(0)
+  totalCents    Int
+  priceListId   String?
+  cashierId     String
+  occurredAt    DateTime @default(now())
+
+  voidsSaleId    String? @unique
+  voidReason     String?
+  authorizedById String?
+
+  /// Idempotencia: evita duplicar la venta si el renderer reintenta el IPC.
+  clientRequestId String? @unique
+
+  site         Site        @relation(fields: [siteId], references: [id])
+  device       Device      @relation(fields: [deviceId], references: [id])
+  session      CashSession @relation(fields: [sessionId], references: [id])
+  cashier      User        @relation("SaleCashier", fields: [cashierId], references: [id])
+  authorizedBy User?       @relation("SaleAuthorizedBy", fields: [authorizedById], references: [id])
+  priceList    PriceList?  @relation(fields: [priceListId], references: [id])
+
+  voidsSale Sale? @relation("SaleVoid", fields: [voidsSaleId], references: [id])
+  voidedBy  Sale? @relation("SaleVoid")
+
+  lines     SaleLine[]
+  payments  Payment[]
+  printJobs PrintJob[]
+
+  @@unique([sessionId, saleNumber])
+  @@index([siteId, businessDate, status])
+  @@index([sessionId, occurredAt])
+  @@index([siteId, occurredAt])
+  @@map("sales")
+}
+
+/// Los datos del producto se COPIAN al vender: el ticket historico debe seguir
+/// siendo verdadero aunque manana cambie el precio o el nombre.
+model SaleLine {
+  id            String @id
+  saleId        String
+  productId     String
+  productName   String
+  categoryName  String
+  unitCents     Int
+  quantity      Int    @default(1)
+  discountCents Int    @default(0)
+  totalCents    Int
+  lineOrder     Int    @default(0)
+
+  sale    Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([saleId])
+  @@index([productId])
+  @@map("sale_lines")
+}
+
+model Payment {
+  id            String   @id
+  saleId        String
+  method        String
+  amountCents   Int
+  tenderedCents Int?
+  changeCents   Int?
+  reference     String?
+  createdAt     DateTime @default(now())
+
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([saleId])
+  @@map("payments")
+}
+
+// ─────────────────────────────────────────────────────────────
+//  IMPRESION
+// ─────────────────────────────────────────────────────────────
+
+model PrintJob {
+  id         String    @id
+  saleId     String?
+  templateId String?
+  kind       String    @default("TICKET")
+  status     String    @default("PENDING")
+  payload    Bytes
+  attempts   Int       @default(0)
+  lastError  String?
+  createdAt  DateTime  @default(now())
+  printedAt  DateTime?
+
+  sale     Sale?           @relation(fields: [saleId], references: [id])
+  template TicketTemplate? @relation(fields: [templateId], references: [id])
+
+  @@index([status, createdAt])
+  @@map("print_jobs")
+}
+
+model TicketTemplate {
+  id          String   @id
+  siteId      String
+  name        String
+  paperWidth  String   @default("MM_58")
+  header      String   @default("")
+  footer      String   @default("")
+  logoPath    String?
+  showTime    Boolean  @default(true)
+  showCashier Boolean  @default(false)
+  copies      Int      @default(1)
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  printJobs PrintJob[]
+
+  @@map("ticket_templates")
+}
+
+// ─────────────────────────────────────────────────────────────
+//  PLATAFORMA
+// ─────────────────────────────────────────────────────────────
+
+model LicenseState {
+  id            String    @id @default("singleton")
+  licenseKey    String?
+  machineId     String
+  payloadJson   String?
+  signature     String?
+  activatedAt   DateTime?
+  expiresAt     DateTime?
+  lastCheckAt   DateTime?
+  lastKnownTime DateTime?
+  tamperFlags   String?
+  updatedAt     DateTime  @updatedAt
+
+  @@map("license_state")
+}
+
+model AuditLog {
+  id         String   @id
+  siteId     String
+  userId     String?
+  action     String
+  entityType String?
+  entityId   String?
+  metadata   String?
+  ipOrDevice String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([siteId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+/// Patron Outbox. Hoy alimenta proyecciones locales; manana es el feed de
+/// sincronizacion cloud. Cuesta 15 lineas hoy y es carisimo agregarlo despues.
+model OutboxEvent {
+  id            String    @id
+  aggregateType String
+  aggregateId   String
+  eventType     String
+  payload       String
+  occurredAt    DateTime  @default(now())
+  publishedAt   DateTime?
+  syncedAt      DateTime?
+  attempts      Int       @default(0)
+
+  @@index([syncedAt, occurredAt])
+  @@map("outbox_events")
+}
+
+model BackupRecord {
+  id         String    @id
+  path       String
+  sizeBytes  Int
+  kind       String
+  status     String    @default("PENDING")
+  checksum   String?
+  verifiedAt DateTime?
+  error      String?
+  createdAt  DateTime  @default(now())
+
+  @@index([createdAt])
+  @@map("backup_records")
+}

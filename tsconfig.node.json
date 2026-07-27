@@ -1,0 +1,27 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": [
+    "src/main/**/*",
+    "src/preload/**/*",
+    "src/core/**/*",
+    "src/shared-contracts/**/*",
+    "prisma/**/*.ts",
+    "scripts/**/*",
+    "tests/**/*",
+    "electron.vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "prisma.config.ts"
+  ],
+  "exclude": ["src/core/shared/infrastructure/prisma/generated/**"],
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@core/*": ["src/core/*"],
+      "@contracts/*": ["src/shared-contracts/*"],
+      "@main/*": ["src/main/*"]
+    }
+  }
+}

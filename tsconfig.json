@@ -1,0 +1,5 @@
+{
+  "//": "Puntero para editores. El typecheck real corre los dos proyectos por separado con `npm run typecheck`; ESLint los referencia explicitamente en eslint.config.js. No se usan project references: sin `tsc -b` no aportan, y `composite` obligaria a listar el cliente Prisma generado dentro del programa.",
+  "files": [],
+  "include": []
+}
