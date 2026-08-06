@@ -4,10 +4,14 @@ Sistema de punto de venta de escritorio para **barras de boliches, eventos, fest
 bares**. Windows. 100% offline. Optimizado para una sola cosa: vender un trago en menos de
 un segundo.
 
-> **Estado: Sprint 2 cerrado — autenticacion.**
-> Login tactil, roles, permisos verificados en el proceso principal, ABM de
-> usuarios y sesion con bloqueo por inactividad. 328 tests.
-> Ver [`docs/12-cierre-sprint-2.md`](docs/12-cierre-sprint-2.md).
+> **Estado: Sprints 0 a 5 cerrados.**
+> Autenticacion, catalogo, pantalla de venta, caja con arqueo ciego, reportes,
+> backups con restauracion guiada, impresion ESC/POS con cola persistida,
+> asistente de primera configuracion y actualizaciones automaticas cableadas.
+> 448 tests unitarios + 33 E2E contra la app real. Falta lo que no se puede
+> hacer sin hardware/infra real: certificado EV, feed de actualizaciones,
+> soak test de 8h y piloto en un cliente. Ver
+> [`docs/07-roadmap-y-backlog.md`](docs/07-roadmap-y-backlog.md).
 
 ## Arranque rapido
 
@@ -39,6 +43,10 @@ Si algo falla, ver [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 | 10  | [Cierre del Sprint 0](docs/10-cierre-sprint-0.md)         | Cimientos: toolchain, persistencia, IPC                          |
 | 11  | [Cierre del Sprint 1](docs/11-cierre-sprint-1.md)         | El core: dominio, puertos, repositorios, seeds                   |
 | 12  | [Cierre del Sprint 2](docs/12-cierre-sprint-2.md)         | Autenticacion: login, roles, permisos, sesion                    |
+| 13  | [Manual de usuario](docs/13-manual-de-usuario.md)         | Vender, caja, catalogo, reportes, impresion, backups             |
+| 14  | [Manual de instalacion](docs/14-manual-de-instalacion.md) | Requisitos, instalador, primer arranque, impresora, backups      |
+| 15  | [EULA](docs/15-eula.md)                                   | Plantilla de licencia de usuario final (revisar con un abogado)  |
+| 16  | [Runbook de soporte](docs/16-runbook-soporte.md)          | Diagnostico, backups, impresora, PIN, escalamiento               |
 
 ## Estructura
 
