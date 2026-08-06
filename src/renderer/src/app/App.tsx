@@ -1,11 +1,13 @@
 import { MantineProvider } from '@mantine/core';
 import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { ChangePinPage } from '../features/auth/ChangePinPage.js';
+import { BackupsPage } from '../features/backups/BackupsPage.js';
 import { CashSessionPage } from '../features/cash/CashSessionPage.js';
 import { CategoriesPage } from '../features/catalog/CategoriesPage.js';
 import { ProductsPage } from '../features/catalog/ProductsPage.js';
 import { DiagnosticsPage } from '../features/diagnostics/DiagnosticsPage.js';
 import { PosPage } from '../features/pos/PosPage.js';
+import { ReportsPage } from '../features/reports/ReportsPage.js';
 import { UsersPage } from '../features/users/UsersPage.js';
 import { AppShellLayout } from './AppShellLayout.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
@@ -43,6 +45,14 @@ export const App = (): React.JSX.Element => (
                 }
               />
               <Route
+                path="/reportes"
+                element={
+                  <RequirePermission permission="report.read">
+                    <ReportsPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
                 path="/categorias"
                 element={
                   <RequirePermission permission="catalog.write">
@@ -55,6 +65,14 @@ export const App = (): React.JSX.Element => (
                 element={
                   <RequirePermission permission="catalog.write">
                     <ProductsPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/backups"
+                element={
+                  <RequirePermission permission="backup.manage">
+                    <BackupsPage />
                   </RequirePermission>
                 }
               />

@@ -11,6 +11,8 @@ interface NavItem {
 const ITEMS: readonly NavItem[] = [
   { to: '/venta', label: 'Venta', permission: 'sale.register' },
   { to: '/caja', label: 'Caja', permission: 'cash.open' },
+  { to: '/reportes', label: 'Reportes', permission: 'report.read' },
+  { to: '/backups', label: 'Backups', permission: 'backup.manage' },
   { to: '/categorias', label: 'Categorias', permission: 'catalog.write' },
   { to: '/productos', label: 'Productos', permission: 'catalog.write' },
   { to: '/diagnostico', label: 'Estado' },

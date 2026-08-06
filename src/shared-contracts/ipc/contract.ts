@@ -20,6 +20,7 @@ import {
   SystemDiagnosticsSchema,
 } from '../dto/system.dto.js';
 import { AUTHENTICATED, PUBLIC, requires, type IpcAccess } from './access.js';
+import { opsContract } from './ops-contract.js';
 import { posContract } from './pos-contract.js';
 
 interface IpcProcedure {
@@ -129,6 +130,7 @@ export const ipcContract = {
   },
 
   ...posContract,
+  ...opsContract,
 } as const satisfies Record<string, IpcProcedure>;
 
 export type IpcContract = typeof ipcContract;

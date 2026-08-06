@@ -3,8 +3,10 @@ import { createAppContext, disposeAppContext, type AppContext } from './bootstra
 import { createApplication, startIdleWatcher, type Application } from './bootstrap/application.js';
 import { startHeartbeat } from './bootstrap/heartbeat.js';
 import { registerAuthHandlers } from './ipc/handlers/auth.handlers.js';
+import { registerBackupHandlers } from './ipc/handlers/backup.handlers.js';
 import { registerCashSessionHandlers } from './ipc/handlers/cash-session.handlers.js';
 import { registerCatalogHandlers } from './ipc/handlers/catalog.handlers.js';
+import { registerReportsHandlers } from './ipc/handlers/reports.handlers.js';
 import { registerSalesHandlers } from './ipc/handlers/sales.handlers.js';
 import { registerSystemHandlers } from './ipc/handlers/system.handlers.js';
 import { registerUserHandlers } from './ipc/handlers/users.handlers.js';
@@ -73,6 +75,8 @@ const bootstrap = async (): Promise<void> => {
   registerCatalogHandlers(router, application);
   registerCashSessionHandlers(router, application);
   registerSalesHandlers(router, application);
+  registerReportsHandlers(router, application);
+  registerBackupHandlers(router, application);
   router.listen();
 
   stoppers.push(startHeartbeat(context, application.events), startIdleWatcher(application));

@@ -23,6 +23,7 @@ export type SaleId = Branded<string, 'SaleId'>;
 export type SaleLineId = Branded<string, 'SaleLineId'>;
 export type PaymentId = Branded<string, 'PaymentId'>;
 export type AuditLogId = Branded<string, 'AuditLogId'>;
+export type BackupRecordId = Branded<string, 'BackupRecordId'>;
 
 /**
  * Unico punto donde un string cualquiera se convierte en id tipado.

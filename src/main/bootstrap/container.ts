@@ -17,6 +17,8 @@ import { PrismaCategoryRepository } from '@core/features/catalog/infrastructure/
 import { PrismaProductRepository } from '@core/features/catalog/infrastructure/prisma-product.repository.js';
 import { PrismaCashSessionRepository } from '@core/features/cash-session/infrastructure/prisma-cash-session.repository.js';
 import { PrismaSaleRepository } from '@core/features/sales/infrastructure/prisma-sale.repository.js';
+import { PrismaBackupRepository } from '@core/features/backup/infrastructure/prisma-backup.repository.js';
+import { PrismaReportsRepository } from '@core/features/reports/infrastructure/prisma-reports.repository.js';
 import { SeedRunner } from '@core/features/provisioning/seed-runner.js';
 
 import type { AuditRepository } from '@core/features/audit/domain/ports/audit.repository.js';
@@ -27,6 +29,8 @@ import type { CategoryRepository } from '@core/features/catalog/domain/ports/cat
 import type { ProductRepository } from '@core/features/catalog/domain/ports/product.repository.js';
 import type { CashSessionRepository } from '@core/features/cash-session/domain/ports/cash-session.repository.js';
 import type { SaleRepository } from '@core/features/sales/domain/ports/sale.repository.js';
+import type { BackupRepository } from '@core/features/backup/application/ports/backup.repository.js';
+import type { ReportsRepository } from '@core/features/reports/application/ports/reports.repository.js';
 import type { SettingsRepository } from '@core/features/auth/application/ports/settings.repository.js';
 
 /**
@@ -53,6 +57,8 @@ export interface DomainContainer {
     readonly cashSessions: CashSessionRepository;
     readonly sales: SaleRepository;
     readonly audit: AuditRepository;
+    readonly reports: ReportsRepository;
+    readonly backups: BackupRepository;
   };
   readonly seedRunner: SeedRunner;
 }
@@ -82,6 +88,8 @@ export const createDomainContainer = (
       cashSessions: new PrismaCashSessionRepository(context),
       sales: new PrismaSaleRepository(context),
       audit: new PrismaAuditRepository(context),
+      reports: new PrismaReportsRepository(context),
+      backups: new PrismaBackupRepository(context),
     },
     seedRunner: new SeedRunner(context, ids, hasher, logger),
   };

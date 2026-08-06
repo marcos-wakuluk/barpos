@@ -7,6 +7,10 @@ import type { CashSessionModule } from '../cash-session/cash-session-module.js';
 import { createCashSessionModule } from '../cash-session/cash-session-module.js';
 import type { SalesModule } from '../sales/sales-module.js';
 import { createSalesModule } from '../sales/sales-module.js';
+import type { ReportsModule } from '../reports/reports-module.js';
+import { createReportsModule } from '../reports/reports-module.js';
+import type { BackupModule } from '../backup/backup-module.js';
+import { createBackupModule } from '../backup/backup-module.js';
 import { SessionManager } from '../session/session-manager.js';
 import { IpcEventPublisher } from '../ipc/ipc-events.js';
 import { toSessionDto } from '../auth/session.presenter.js';
@@ -30,6 +34,8 @@ export interface Application {
   readonly catalog: CatalogModule;
   readonly cashSession: CashSessionModule;
   readonly sales: SalesModule;
+  readonly reports: ReportsModule;
+  readonly backup: BackupModule;
   readonly session: SessionManager;
   readonly events: IpcEventPublisher;
   readonly installation: { readonly siteId: string; readonly deviceId: string };
@@ -58,6 +64,8 @@ export const createApplication = async (
   const deviceId = asId<DeviceId>(report.deviceId);
   const cashSessionModule = createCashSessionModule(context, domain, authModule.siteId, deviceId);
   const salesModule = createSalesModule(context, domain, authModule.siteId, deviceId);
+  const reportsModule = createReportsModule(domain, authModule.siteId);
+  const backupModule = createBackupModule(context, domain);
 
   return {
     context,
@@ -66,6 +74,8 @@ export const createApplication = async (
     catalog: catalogModule,
     cashSession: cashSessionModule,
     sales: salesModule,
+    reports: reportsModule,
+    backup: backupModule,
     session,
     events,
     installation: { siteId: report.siteId, deviceId: report.deviceId },
