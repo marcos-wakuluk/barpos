@@ -1,7 +1,11 @@
 import { MantineProvider } from '@mantine/core';
 import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { ChangePinPage } from '../features/auth/ChangePinPage.js';
+import { CashSessionPage } from '../features/cash/CashSessionPage.js';
+import { CategoriesPage } from '../features/catalog/CategoriesPage.js';
+import { ProductsPage } from '../features/catalog/ProductsPage.js';
 import { DiagnosticsPage } from '../features/diagnostics/DiagnosticsPage.js';
+import { PosPage } from '../features/pos/PosPage.js';
 import { UsersPage } from '../features/users/UsersPage.js';
 import { AppShellLayout } from './AppShellLayout.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
@@ -22,6 +26,38 @@ export const App = (): React.JSX.Element => (
             <Route element={<AppShellLayout />}>
               <Route path="/diagnostico" element={<DiagnosticsPage />} />
               <Route path="/mi-pin" element={<ChangePinPage />} />
+              <Route
+                path="/venta"
+                element={
+                  <RequirePermission permission="sale.register">
+                    <PosPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/caja"
+                element={
+                  <RequirePermission permission="cash.open">
+                    <CashSessionPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/categorias"
+                element={
+                  <RequirePermission permission="catalog.write">
+                    <CategoriesPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/productos"
+                element={
+                  <RequirePermission permission="catalog.write">
+                    <ProductsPage />
+                  </RequirePermission>
+                }
+              />
               <Route
                 path="/usuarios"
                 element={

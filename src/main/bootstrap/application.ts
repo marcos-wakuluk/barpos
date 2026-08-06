@@ -1,5 +1,12 @@
+import { asId, type DeviceId } from '@core/shared/kernel/branded-id.js';
 import type { AuthModule } from '../auth/auth-module.js';
 import { createAuthModule } from '../auth/auth-module.js';
+import type { CatalogModule } from '../catalog/catalog-module.js';
+import { createCatalogModule } from '../catalog/catalog-module.js';
+import type { CashSessionModule } from '../cash-session/cash-session-module.js';
+import { createCashSessionModule } from '../cash-session/cash-session-module.js';
+import type { SalesModule } from '../sales/sales-module.js';
+import { createSalesModule } from '../sales/sales-module.js';
 import { SessionManager } from '../session/session-manager.js';
 import { IpcEventPublisher } from '../ipc/ipc-events.js';
 import { toSessionDto } from '../auth/session.presenter.js';
@@ -20,6 +27,9 @@ export interface Application {
   readonly context: AppContext;
   readonly domain: DomainContainer;
   readonly auth: AuthModule;
+  readonly catalog: CatalogModule;
+  readonly cashSession: CashSessionModule;
+  readonly sales: SalesModule;
   readonly session: SessionManager;
   readonly events: IpcEventPublisher;
   readonly installation: { readonly siteId: string; readonly deviceId: string };
@@ -44,11 +54,18 @@ export const createApplication = async (
   });
 
   const authModule = createAuthModule(context, domain, report.siteId);
+  const catalogModule = createCatalogModule(context, domain, authModule.siteId);
+  const deviceId = asId<DeviceId>(report.deviceId);
+  const cashSessionModule = createCashSessionModule(context, domain, authModule.siteId, deviceId);
+  const salesModule = createSalesModule(context, domain, authModule.siteId, deviceId);
 
   return {
     context,
     domain,
     auth: authModule,
+    catalog: catalogModule,
+    cashSession: cashSessionModule,
+    sales: salesModule,
     session,
     events,
     installation: { siteId: report.siteId, deviceId: report.deviceId },

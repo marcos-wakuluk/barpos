@@ -8,6 +8,6 @@ import type { AuthSessionDto } from '@contracts/dto/auth.dto.js';
  * cae en la ultima ruta del anterior —posiblemente una pantalla que no puede
  * usar— y lo primero que ve es un cartel de "no tenes acceso".
  *
- * Sprint 3: quien pueda registrar ventas va a aterrizar en el POS.
  */
-export const landingRouteFor = (_session: AuthSessionDto): string => '/diagnostico';
+export const landingRouteFor = (session: AuthSessionDto): string =>
+  session.isAdmin || session.permissions.includes('sale.register') ? '/venta' : '/diagnostico';

@@ -9,6 +9,10 @@ interface NavItem {
 }
 
 const ITEMS: readonly NavItem[] = [
+  { to: '/venta', label: 'Venta', permission: 'sale.register' },
+  { to: '/caja', label: 'Caja', permission: 'cash.open' },
+  { to: '/categorias', label: 'Categorias', permission: 'catalog.write' },
+  { to: '/productos', label: 'Productos', permission: 'catalog.write' },
   { to: '/diagnostico', label: 'Estado' },
   { to: '/usuarios', label: 'Usuarios', permission: 'user.manage' },
   { to: '/mi-pin', label: 'Mi PIN' },

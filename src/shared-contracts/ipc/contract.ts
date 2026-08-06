@@ -20,6 +20,7 @@ import {
   SystemDiagnosticsSchema,
 } from '../dto/system.dto.js';
 import { AUTHENTICATED, PUBLIC, requires, type IpcAccess } from './access.js';
+import { posContract } from './pos-contract.js';
 
 interface IpcProcedure {
   readonly input: z.ZodType;
@@ -35,7 +36,9 @@ interface IpcProcedure {
  * puntas. Un canal que no este en este objeto no existe.
  *
  * `access` es obligatorio a proposito. La verificacion corre en el main, del
- * lado que el renderer no puede tocar.
+ * lado que el renderer no puede tocar. Los canales de catalogo, caja y ventas
+ * viven en `pos-contract.ts` y se fusionan aca: es el mismo contrato, separado
+ * solo para no exceder el limite de lineas por archivo.
  */
 export const ipcContract = {
   // ── Sistema ────────────────────────────────────────────────────────────
@@ -124,6 +127,8 @@ export const ipcContract = {
     output: z.array(RoleSummarySchema),
     access: requires('user.manage'),
   },
+
+  ...posContract,
 } as const satisfies Record<string, IpcProcedure>;
 
 export type IpcContract = typeof ipcContract;
