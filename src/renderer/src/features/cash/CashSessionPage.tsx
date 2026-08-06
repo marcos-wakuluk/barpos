@@ -20,9 +20,20 @@ export const CashSessionPage = (): React.JSX.Element => {
 
   if (session.data === null) {
     return (
-      <Alert color="yellow" title="No hay una caja abierta">
-        Abri un turno desde la pantalla de venta para poder operar la caja.
-      </Alert>
+      <Stack gap="md">
+        {close.result !== null && (
+          <Alert
+            color={close.result.differenceCents === 0 ? 'green' : 'yellow'}
+            title="Turno cerrado"
+          >
+            Esperado {formatMoney(close.result.expectedCents)}. Diferencia{' '}
+            {formatMoney(close.result.differenceCents)}.
+          </Alert>
+        )}
+        <Alert color="yellow" title="No hay una caja abierta">
+          Abri un turno desde la pantalla de venta para poder operar la caja.
+        </Alert>
+      </Stack>
     );
   }
 

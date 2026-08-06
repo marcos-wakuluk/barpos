@@ -146,7 +146,10 @@ export const loginAs = async (
   await window.getByRole('button', { name: new RegExp(fullName) }).click();
   await enterPin(window, pin);
 
-  const landed = window.getByText('Estado del sistema');
+  // No se espera un texto de pantalla puntual: distintos roles aterrizan en
+  // distintas pantallas (docs `landing-route.ts`). Lo unico universal es el
+  // shell logueado: el nombre del usuario en el menu de sesion.
+  const landed = window.getByRole('button', { name: new RegExp(fullName) });
   const rejected = window.getByText(/Usuario o PIN incorrecto|bloqueada|desactivada/);
 
   try {
