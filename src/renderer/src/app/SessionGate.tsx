@@ -29,7 +29,23 @@ const useLandingRedirect = (session: AuthSessionDto | null): void => {
     }
 
     lastUserId.current = session.userId;
-    void navigate(landingRouteFor(session), { replace: true });
+
+    // Solo un administrador ve el asistente: es quien configura la
+    // instalacion, no quien va a estar vendiendo toda la noche.
+    if (!session.isAdmin) {
+      void navigate(landingRouteFor(session), { replace: true });
+      return;
+    }
+
+    invoke('onboarding.status')
+      .then((status) => {
+        void navigate(status.completed ? landingRouteFor(session) : '/bienvenida', {
+          replace: true,
+        });
+      })
+      .catch(() => {
+        void navigate(landingRouteFor(session), { replace: true });
+      });
   }, [session, navigate]);
 };
 

@@ -23,6 +23,9 @@ test.afterAll(async () => {
 });
 
 test('arranca y muestra el estado del sistema', async () => {
+  // Instalacion nueva: el administrador aterriza en el asistente de primera
+  // configuracion, no en el estado del sistema (docs `landing-route.ts`).
+  await launched.window.getByRole('link', { name: 'Estado' }).click();
   await expect(launched.window.getByText('Estado del sistema')).toBeVisible();
   await expect(launched.window.getByText('Integridad OK')).toBeVisible();
 });

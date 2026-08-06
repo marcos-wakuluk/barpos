@@ -33,6 +33,14 @@ win:
   # TODO(v1.0): certificado EV obligatorio antes de vender (riesgo R-07).
   signAndEditExecutable: true
 
+# TODO(v1.0): reemplazar por la URL real del feed de actualizaciones antes de
+# publicar un release. Sin esto, `electron-updater` no tiene de donde bajar
+# nada; el mecanismo esta cableado (ver `src/main/updater/`) pero necesita un
+# feed firmado real para funcionar, igual que el certificado EV de arriba.
+publish:
+  provider: generic
+  url: https://updates.barpos.app/releases
+
 nsis:
   oneClick: false
   perMachine: true

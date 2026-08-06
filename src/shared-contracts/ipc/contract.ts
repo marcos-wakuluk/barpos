@@ -18,6 +18,7 @@ import {
   SelfTestReportSchema,
   SessionChangedSchema,
   SystemDiagnosticsSchema,
+  UpdaterStatusSchema,
 } from '../dto/system.dto.js';
 import { AUTHENTICATED, PUBLIC, requires, type IpcAccess } from './access.js';
 import { opsContract } from './ops-contract.js';
@@ -62,6 +63,21 @@ export const ipcContract = {
   'system.config.update': {
     input: AppConfigPatchSchema,
     output: AppConfigSchema,
+    access: requires('settings.manage'),
+  },
+  'system.updater.status': {
+    input: z.void(),
+    output: UpdaterStatusSchema,
+    access: requires('settings.manage'),
+  },
+  'system.updater.check': {
+    input: z.void(),
+    output: UpdaterStatusSchema,
+    access: requires('settings.manage'),
+  },
+  'system.updater.install': {
+    input: z.void(),
+    output: z.void(),
     access: requires('settings.manage'),
   },
   'system.openLogsFolder': {

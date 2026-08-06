@@ -58,8 +58,12 @@ test('un PIN incorrecto no deja entrar y no revela por que', async () => {
 test('con el PIN correcto entra y ve la aplicacion', async () => {
   await enterPin(launched.window, adminPin);
 
-  await expect(launched.window.getByText('Estado del sistema')).toBeVisible({ timeout: 15_000 });
-  await expect(launched.window.getByRole('button', { name: /Administrador/ })).toBeVisible();
+  // Instalacion nueva: aterriza en el asistente de primera configuracion
+  // (docs `landing-route.ts`), no en el estado del sistema.
+  await expect(launched.window.getByRole('button', { name: /Administrador/ })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(launched.window.getByText('Bienvenido a BarPOS')).toBeVisible();
 });
 
 test('el administrador ve la pantalla de usuarios', async () => {

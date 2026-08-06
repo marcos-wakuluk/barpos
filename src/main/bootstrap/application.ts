@@ -13,6 +13,9 @@ import type { BackupModule } from '../backup/backup-module.js';
 import { createBackupModule } from '../backup/backup-module.js';
 import type { PrintingModule } from '../printing/printing-module.js';
 import { createPrintingModule } from '../printing/printing-module.js';
+import type { OnboardingModule } from '../onboarding/onboarding-module.js';
+import { createOnboardingModule } from '../onboarding/onboarding-module.js';
+import { UpdaterService } from '../updater/updater-service.js';
 import { SessionManager } from '../session/session-manager.js';
 import { IpcEventPublisher } from '../ipc/ipc-events.js';
 import { toSessionDto } from '../auth/session.presenter.js';
@@ -39,6 +42,8 @@ export interface Application {
   readonly reports: ReportsModule;
   readonly backup: BackupModule;
   readonly printing: PrintingModule;
+  readonly onboarding: OnboardingModule;
+  readonly updater: UpdaterService;
   readonly session: SessionManager;
   readonly events: IpcEventPublisher;
   readonly installation: { readonly siteId: string; readonly deviceId: string };
@@ -70,6 +75,8 @@ export const createApplication = async (
   const reportsModule = createReportsModule(domain, authModule.siteId);
   const backupModule = createBackupModule(context, domain);
   const printingModule = createPrintingModule(context, authModule.siteId);
+  const onboardingModule = createOnboardingModule(context, domain, authModule.siteId);
+  const updater = new UpdaterService(context.logger);
 
   return {
     context,
@@ -81,6 +88,8 @@ export const createApplication = async (
     reports: reportsModule,
     backup: backupModule,
     printing: printingModule,
+    onboarding: onboardingModule,
+    updater,
     session,
     events,
     installation: { siteId: report.siteId, deviceId: report.deviceId },

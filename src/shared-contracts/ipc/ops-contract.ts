@@ -5,6 +5,7 @@ import {
   RestoreBackupInputSchema,
   RestoreBackupResultSchema,
 } from '../dto/backup.dto.js';
+import { CompleteOnboardingInputSchema, OnboardingStatusSchema } from '../dto/onboarding.dto.js';
 import {
   PrintJobSchema,
   TicketPreviewSchema,
@@ -102,5 +103,17 @@ export const opsContract = {
     input: z.void(),
     output: PrintJobSchema,
     access: requires('sale.reprint'),
+  },
+
+  // ── Asistente de primera configuracion ────────────────────────────────
+  'onboarding.status': {
+    input: z.void(),
+    output: OnboardingStatusSchema,
+    access: AUTHENTICATED,
+  },
+  'onboarding.complete': {
+    input: CompleteOnboardingInputSchema,
+    output: OnboardingStatusSchema,
+    access: requires('settings.manage'),
   },
 } as const satisfies Record<string, IpcProcedure>;

@@ -64,12 +64,32 @@ export const SessionChangedSchema = z.object({
   reason: z.enum(['login', 'logout', 'inactivity', 'pin-changed']),
 });
 
+export const UpdaterStateSchema = z.enum([
+  'unsupported',
+  'idle',
+  'checking',
+  'available',
+  'not-available',
+  'downloading',
+  'downloaded',
+  'error',
+]);
+
+export const UpdaterStatusSchema = z.object({
+  state: UpdaterStateSchema,
+  currentVersion: z.string(),
+  availableVersion: z.string().nullable(),
+  progressPercent: z.number().nullable(),
+  error: z.string().nullable(),
+});
+
 export const HeartbeatSchema = z.object({
   at: z.string(),
   uptimeMs: z.number().int().nonnegative(),
   rssBytes: z.number().int().nonnegative(),
 });
 
+export type UpdaterStatusDto = z.infer<typeof UpdaterStatusSchema>;
 export type AppInfo = z.infer<typeof AppInfoSchema>;
 export type DatabaseInfo = z.infer<typeof DatabaseInfoSchema>;
 export type SystemDiagnostics = z.infer<typeof SystemDiagnosticsSchema>;
