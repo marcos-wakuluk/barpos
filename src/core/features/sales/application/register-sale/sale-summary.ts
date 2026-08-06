@@ -9,6 +9,11 @@ export interface SaleLineSummary {
   readonly totalCents: number;
 }
 
+export interface SalePaymentSummary {
+  readonly method: string;
+  readonly amountCents: number;
+}
+
 export interface SaleSummary {
   readonly id: SaleId;
   readonly saleNumber: number;
@@ -16,6 +21,7 @@ export interface SaleSummary {
   readonly cashTotalCents: number;
   readonly changeCents: number;
   readonly lines: readonly SaleLineSummary[];
+  readonly payments: readonly SalePaymentSummary[];
   readonly occurredAt: Date;
 }
 
@@ -34,6 +40,10 @@ export const toSaleSummary = (sale: Sale): SaleSummary => ({
     quantity: line.quantity,
     unitCents: line.unitPrice.cents,
     totalCents: line.total.cents,
+  })),
+  payments: sale.payments.map((payment) => ({
+    method: payment.method,
+    amountCents: payment.amount.cents,
   })),
   occurredAt: sale.occurredAt,
 });

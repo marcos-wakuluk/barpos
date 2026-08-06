@@ -14,5 +14,6 @@ export const toSaleDto = (sale: SaleSummary): SaleSummaryDto => ({
     unitCents: line.unitCents,
     totalCents: line.totalCents,
   })),
+  payments: sale.payments.map((payment) => ({ ...payment })),
   occurredAt: sale.occurredAt.toISOString(),
 });

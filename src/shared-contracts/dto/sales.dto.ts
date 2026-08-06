@@ -35,6 +35,11 @@ export const SaleLineSummarySchema = z.object({
   totalCents: z.number().int(),
 });
 
+export const SalePaymentSummarySchema = z.object({
+  method: z.string(),
+  amountCents: z.number().int(),
+});
+
 export const SaleSummarySchema = z.object({
   id: z.string(),
   saleNumber: z.number().int(),
@@ -42,6 +47,7 @@ export const SaleSummarySchema = z.object({
   cashTotalCents: z.number().int(),
   changeCents: z.number().int(),
   lines: z.array(SaleLineSummarySchema),
+  payments: z.array(SalePaymentSummarySchema),
   occurredAt: z.string(),
 });
 

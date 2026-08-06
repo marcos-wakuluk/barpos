@@ -13,6 +13,7 @@ const ITEMS: readonly NavItem[] = [
   { to: '/caja', label: 'Caja', permission: 'cash.open' },
   { to: '/reportes', label: 'Reportes', permission: 'report.read' },
   { to: '/backups', label: 'Backups', permission: 'backup.manage' },
+  { to: '/impresion', label: 'Impresion', permission: 'settings.manage' },
   { to: '/categorias', label: 'Categorias', permission: 'catalog.write' },
   { to: '/productos', label: 'Productos', permission: 'catalog.write' },
   { to: '/diagnostico', label: 'Estado' },

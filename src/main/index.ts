@@ -1,11 +1,17 @@
 import { app, BrowserWindow, dialog } from 'electron';
 import { createAppContext, disposeAppContext, type AppContext } from './bootstrap/app-context.js';
-import { createApplication, startIdleWatcher, type Application } from './bootstrap/application.js';
+import {
+  createApplication,
+  startIdleWatcher,
+  startPrintQueueWatcher,
+  type Application,
+} from './bootstrap/application.js';
 import { startHeartbeat } from './bootstrap/heartbeat.js';
 import { registerAuthHandlers } from './ipc/handlers/auth.handlers.js';
 import { registerBackupHandlers } from './ipc/handlers/backup.handlers.js';
 import { registerCashSessionHandlers } from './ipc/handlers/cash-session.handlers.js';
 import { registerCatalogHandlers } from './ipc/handlers/catalog.handlers.js';
+import { registerPrintingHandlers } from './ipc/handlers/printing.handlers.js';
 import { registerReportsHandlers } from './ipc/handlers/reports.handlers.js';
 import { registerSalesHandlers } from './ipc/handlers/sales.handlers.js';
 import { registerSystemHandlers } from './ipc/handlers/system.handlers.js';
@@ -77,9 +83,14 @@ const bootstrap = async (): Promise<void> => {
   registerSalesHandlers(router, application);
   registerReportsHandlers(router, application);
   registerBackupHandlers(router, application);
+  registerPrintingHandlers(router, application);
   router.listen();
 
-  stoppers.push(startHeartbeat(context, application.events), startIdleWatcher(application));
+  stoppers.push(
+    startHeartbeat(context, application.events),
+    startIdleWatcher(application),
+    startPrintQueueWatcher(application),
+  );
 
   createMainWindow();
   context.logger.info('Ventana principal creada', {

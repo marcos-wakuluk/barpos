@@ -6,6 +6,12 @@ import {
   RestoreBackupResultSchema,
 } from '../dto/backup.dto.js';
 import {
+  PrintJobSchema,
+  TicketPreviewSchema,
+  TicketTemplateSchema,
+  UpdateTemplateInputSchema,
+} from '../dto/printing.dto.js';
+import {
   DailySummaryInputSchema,
   DailySummarySchema,
   DateRangeInputSchema,
@@ -14,7 +20,7 @@ import {
   SessionHistoryPageSchema,
   VoidRowSchema,
 } from '../dto/reports.dto.js';
-import { requires, type IpcAccess } from './access.js';
+import { AUTHENTICATED, requires, type IpcAccess } from './access.js';
 
 interface IpcProcedure {
   readonly input: z.ZodType;
@@ -69,5 +75,32 @@ export const opsContract = {
     input: RestoreBackupInputSchema,
     output: RestoreBackupResultSchema,
     access: requires('backup.manage'),
+  },
+
+  // ── Impresion ──────────────────────────────────────────────────────────
+  'printing.template.get': {
+    input: z.void(),
+    output: TicketTemplateSchema,
+    access: AUTHENTICATED,
+  },
+  'printing.template.update': {
+    input: UpdateTemplateInputSchema,
+    output: TicketTemplateSchema,
+    access: requires('settings.manage'),
+  },
+  'printing.jobs.list': {
+    input: z.void(),
+    output: z.array(PrintJobSchema),
+    access: requires('settings.manage'),
+  },
+  'printing.preview': {
+    input: z.void(),
+    output: TicketPreviewSchema,
+    access: AUTHENTICATED,
+  },
+  'printing.testPrint': {
+    input: z.void(),
+    output: PrintJobSchema,
+    access: requires('sale.reprint'),
   },
 } as const satisfies Record<string, IpcProcedure>;

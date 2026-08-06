@@ -11,6 +11,8 @@ import type { ReportsModule } from '../reports/reports-module.js';
 import { createReportsModule } from '../reports/reports-module.js';
 import type { BackupModule } from '../backup/backup-module.js';
 import { createBackupModule } from '../backup/backup-module.js';
+import type { PrintingModule } from '../printing/printing-module.js';
+import { createPrintingModule } from '../printing/printing-module.js';
 import { SessionManager } from '../session/session-manager.js';
 import { IpcEventPublisher } from '../ipc/ipc-events.js';
 import { toSessionDto } from '../auth/session.presenter.js';
@@ -36,6 +38,7 @@ export interface Application {
   readonly sales: SalesModule;
   readonly reports: ReportsModule;
   readonly backup: BackupModule;
+  readonly printing: PrintingModule;
   readonly session: SessionManager;
   readonly events: IpcEventPublisher;
   readonly installation: { readonly siteId: string; readonly deviceId: string };
@@ -66,6 +69,7 @@ export const createApplication = async (
   const salesModule = createSalesModule(context, domain, authModule.siteId, deviceId);
   const reportsModule = createReportsModule(domain, authModule.siteId);
   const backupModule = createBackupModule(context, domain);
+  const printingModule = createPrintingModule(context, authModule.siteId);
 
   return {
     context,
@@ -76,6 +80,7 @@ export const createApplication = async (
     sales: salesModule,
     reports: reportsModule,
     backup: backupModule,
+    printing: printingModule,
     session,
     events,
     installation: { siteId: report.siteId, deviceId: report.deviceId },
@@ -91,6 +96,25 @@ export const startIdleWatcher = (app: Application): (() => void) => {
 
   const timer = setInterval(() => {
     app.session.enforceIdleTimeout(app.context.config.get().operations.sessionIdleMinutes);
+  }, CHECK_INTERVAL_MS);
+
+  timer.unref();
+  return () => {
+    clearInterval(timer);
+  };
+};
+
+/**
+ * Reintenta trabajos de impresion pendientes. Corre en el main, no en el
+ * momento de la venta: la venta no puede esperar a que la impresora conteste.
+ */
+export const startPrintQueueWatcher = (app: Application): (() => void) => {
+  const CHECK_INTERVAL_MS = 5000;
+
+  const timer = setInterval(() => {
+    app.printing.processQueue.execute().catch((error: unknown) => {
+      app.context.logger.error('Fallo procesando la cola de impresion', error);
+    });
   }, CHECK_INTERVAL_MS);
 
   timer.unref();

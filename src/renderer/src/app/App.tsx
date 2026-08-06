@@ -7,6 +7,7 @@ import { CategoriesPage } from '../features/catalog/CategoriesPage.js';
 import { ProductsPage } from '../features/catalog/ProductsPage.js';
 import { DiagnosticsPage } from '../features/diagnostics/DiagnosticsPage.js';
 import { PosPage } from '../features/pos/PosPage.js';
+import { PrintingPage } from '../features/printing/PrintingPage.js';
 import { ReportsPage } from '../features/reports/ReportsPage.js';
 import { UsersPage } from '../features/users/UsersPage.js';
 import { AppShellLayout } from './AppShellLayout.js';
@@ -73,6 +74,14 @@ export const App = (): React.JSX.Element => (
                 element={
                   <RequirePermission permission="backup.manage">
                     <BackupsPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/impresion"
+                element={
+                  <RequirePermission permission="settings.manage">
+                    <PrintingPage />
                   </RequirePermission>
                 }
               />
