@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { IpcCallError } from '@contracts/ipc/error.js';
 import { useIpcQuery } from '../../shared/hooks/useIpcQuery.js';
 import { invoke } from '../../shared/lib/ipc.js';
-import { addToTicket, removeLastLine, ticketTotalCents, type TicketLine } from './ticket.js';
+import {
+  addToTicket,
+  removeLastLine,
+  ticketTotalCents,
+  type LastSale,
+  type TicketLine,
+} from './ticket.js';
+import { useBuyNow, type BuyNowState } from './use-buy-now.js';
 
-export interface LastSale {
-  readonly id: string;
-  readonly saleNumber: number;
-  readonly totalCents: number;
-  readonly voided: boolean;
-}
+export type { LastSale };
 
 const describe = (cause: unknown, fallback: string): string =>
   cause instanceof IpcCallError ? cause.message : fallback;
@@ -52,30 +54,34 @@ interface TicketState {
     readonly saving: boolean;
     readonly open: () => void;
     readonly close: () => void;
-    readonly confirm: (tenderedCents: number) => void;
+    readonly confirm: () => void;
   };
-  readonly lastSale: LastSale | null;
 }
 
-const useTicketAndCharge = (): TicketState => {
+/**
+ * Modo acumular (docs/07, S-05): sumar varios items al ticket antes de
+ * cobrar. Se cobra el importe exacto del ticket: no hace falta preguntar con
+ * cuanto paga el cliente para confirmar la venta.
+ */
+const useTicketAndCharge = (onSold: (sale: LastSale) => void): TicketState => {
   const [lines, setLines] = useState<TicketLine[]>([]);
   const [paymentOpened, setPaymentOpened] = useState(false);
   const [chargeError, setChargeError] = useState<string | null>(null);
   const [charging, setCharging] = useState(false);
-  const [lastSale, setLastSale] = useState<LastSale | null>(null);
 
-  const charge = (tenderedCents: number): void => {
+  const charge = (): void => {
     setCharging(true);
     setChargeError(null);
+    const amountCents = ticketTotalCents(lines);
     invoke('sales.register', {
       lines: lines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
-      payments: [{ method: 'CASH', amountCents: ticketTotalCents(lines), tenderedCents }],
+      payments: [{ method: 'CASH', amountCents, tenderedCents: amountCents }],
       clientRequestId: crypto.randomUUID(),
     })
       .then((sale) => {
         setLines([]);
         setPaymentOpened(false);
-        setLastSale({
+        onSold({
           id: sale.id,
           saleNumber: sale.saleNumber,
           totalCents: sale.totalCents,
@@ -111,34 +117,34 @@ const useTicketAndCharge = (): TicketState => {
       },
       confirm: charge,
     },
-    lastSale,
   };
 };
 
 interface VoidSaleActions {
-  readonly opened: boolean;
+  readonly target: LastSale | null;
   readonly error: string | null;
   readonly saving: boolean;
-  readonly open: () => void;
+  readonly open: (sale: LastSale) => void;
   readonly close: () => void;
   readonly confirm: (reason: string) => void;
 }
 
-const useVoidSaleAction = (lastSale: LastSale | null, markVoided: () => void): VoidSaleActions => {
-  const [opened, setOpened] = useState(false);
+/** Anular una venta puntual del historial del turno, no solo la ultima. */
+const useVoidSaleAction = (markVoided: (saleId: string) => void): VoidSaleActions => {
+  const [target, setTarget] = useState<LastSale | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const confirm = (reason: string): void => {
-    if (lastSale === null) {
+    if (target === null) {
       return;
     }
     setSaving(true);
     setError(null);
-    invoke('sales.void', { saleId: lastSale.id, reason })
+    invoke('sales.void', { saleId: target.id, reason })
       .then(() => {
-        setOpened(false);
-        markVoided();
+        markVoided(target.id);
+        setTarget(null);
       })
       .catch((cause: unknown) => {
         setError(describe(cause, 'No se pudo anular la venta'));
@@ -149,15 +155,15 @@ const useVoidSaleAction = (lastSale: LastSale | null, markVoided: () => void): V
   };
 
   return {
-    opened,
+    target,
     error,
     saving,
-    open: () => {
+    open: (sale) => {
       setError(null);
-      setOpened(true);
+      setTarget(sale);
     },
     close: () => {
-      setOpened(false);
+      setTarget(null);
     },
     confirm,
   };
@@ -174,7 +180,8 @@ interface UsePosActionsResult {
   readonly undo: () => void;
   readonly open: OpenSessionState;
   readonly payment: TicketState['payment'];
-  readonly lastSale: LastSale | null;
+  readonly buyNow: BuyNowState;
+  readonly sales: readonly LastSale[];
   readonly voidSale: VoidSaleActions;
 }
 
@@ -185,18 +192,19 @@ export const usePosActions = (): UsePosActionsResult => {
   const categories = useIpcQuery('catalog.categories.list');
   const products = useIpcQuery('catalog.products.list');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  // Historial de ventas del turno, mas reciente primero: la caja necesita ver
+  // todo lo que se vendio, no solo la ultima venta, para poder anular
+  // cualquiera de ellas.
+  const [sales, setSales] = useState<LastSale[]>([]);
+  const addSale = (sale: LastSale): void => {
+    setSales((current) => [sale, ...current]);
+  };
 
   const open = useOpenSessionAction(session.refetch);
-  const ticket = useTicketAndCharge();
-  const [voidedIds, setVoidedIds] = useState<ReadonlySet<string>>(new Set());
-  const lastSale =
-    ticket.lastSale === null
-      ? null
-      : { ...ticket.lastSale, voided: voidedIds.has(ticket.lastSale.id) };
-  const voidSale = useVoidSaleAction(lastSale, () => {
-    if (ticket.lastSale !== null) {
-      setVoidedIds((current) => new Set(current).add(ticket.lastSale?.id ?? ''));
-    }
+  const ticket = useTicketAndCharge(addSale);
+  const buyNow = useBuyNow(addSale);
+  const voidSale = useVoidSaleAction((saleId) => {
+    setSales((current) => current.map((s) => (s.id === saleId ? { ...s, voided: true } : s)));
   });
 
   return {
@@ -210,7 +218,8 @@ export const usePosActions = (): UsePosActionsResult => {
     undo: ticket.undo,
     open,
     payment: ticket.payment,
-    lastSale,
+    buyNow,
+    sales,
     voidSale,
   };
 };

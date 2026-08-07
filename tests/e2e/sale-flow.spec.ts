@@ -83,20 +83,29 @@ test('el cajero abre la caja', async () => {
   await window.getByLabel('Fondo inicial').fill('50');
   await window.getByRole('button', { name: 'Abrir turno' }).click();
 
-  // La grilla arranca en la primera categoria vendible, que no es "Vinos".
-  await window.getByRole('button', { name: 'Vinos' }).click();
-  await expect(window.getByRole('button', { name: 'QUILMES' })).toBeVisible({ timeout: 10_000 });
+  // La grilla arranca mostrando todos los productos, sin filtrar por categoria.
+  await expect(window.getByText('QUILMES')).toBeVisible({ timeout: 10_000 });
+});
+
+test('elegir una categoria filtra la grilla, y "Todas" la vuelve a mostrar completa', async () => {
+  const { window } = launched;
+
+  // "Tragos" (categoria de fabrica) no tiene a Quilmes: filtrar la esconde.
+  await window.getByRole('button', { name: 'Tragos' }).click();
+  await expect(window.getByText('QUILMES')).toBeHidden();
+
+  await window.getByRole('button', { name: 'Todas' }).click();
+  await expect(window.getByText('QUILMES')).toBeVisible();
 });
 
 test('cobra una venta de un producto', async () => {
   const { window } = launched;
-  await window.getByRole('button', { name: 'QUILMES' }).click();
+  await window.getByRole('button', { name: 'Agregar QUILMES' }).click();
   await expect(window.getByText('1 x Quilmes')).toBeVisible();
 
   await window.getByRole('button', { name: 'Cobrar' }).click();
-  const modal = window.getByRole('dialog');
-  await modal.getByLabel('Efectivo entregado').fill('100');
-  await modal.getByRole('button', { name: 'Confirmar cobro' }).click();
+  const modal = window.getByRole('dialog', { name: 'Cobrar' });
+  await modal.getByRole('button', { name: 'Confirmar e imprimir' }).click();
 
   await expect(window.getByText('Venta #1')).toBeVisible({ timeout: 10_000 });
   // El ticket se vacia despues de cobrar: listo para la proxima venta.
@@ -113,4 +122,29 @@ test('el cajero anula la venta que acaba de cobrar', async () => {
 
   await expect(window.getByText(/anulada/)).toBeVisible({ timeout: 10_000 });
   await expect(window.getByRole('button', { name: 'Anular' })).toBeDisabled();
+});
+
+test('cancelar la confirmacion de "Vender" no registra nada', async () => {
+  const { window } = launched;
+
+  await window.getByRole('button', { name: 'Vender QUILMES' }).click();
+  const modal = window.getByRole('dialog', { name: 'Confirmar venta' });
+  await expect(modal).toBeVisible();
+  await modal.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(modal).toBeHidden();
+});
+
+test('"Vender" pide confirmar antes de cobrar, sin pasar por el ticket', async () => {
+  const { window } = launched;
+
+  await window.getByRole('button', { name: 'Vender QUILMES' }).click();
+  const modal = window.getByRole('dialog', { name: 'Confirmar venta' });
+  await expect(modal).toBeVisible();
+  await modal.getByRole('button', { name: 'Confirmar e imprimir' }).click();
+
+  // La anulacion anterior tambien consume un numero de venta (docs/03): la
+  // venta original fue #1, la anulacion #2, y esta es la #3.
+  await expect(window.getByText('Venta #3')).toBeVisible({ timeout: 10_000 });
+  // El modo un-toque no toca el ticket: nunca hubo nada que acumular.
+  await expect(window.getByText('1 x Quilmes')).toBeHidden();
 });

@@ -1,3 +1,10 @@
+export interface LastSale {
+  readonly id: string;
+  readonly saleNumber: number;
+  readonly totalCents: number;
+  readonly voided: boolean;
+}
+
 export interface TicketLine {
   readonly productId: string;
   readonly productName: string;

@@ -1,10 +1,11 @@
 import { Alert, Grid, Group, Loader, Stack } from '@mantine/core';
-import type { CategorySummaryDto, ProductSummaryDto } from '@contracts/dto/catalog.dto.js';
+import type { ProductSummaryDto } from '@contracts/dto/catalog.dto.js';
+import { BuyNowConfirmModal } from './components/BuyNowConfirmModal.js';
 import { CategoryStrip } from './components/CategoryStrip.js';
-import { LastSaleCard } from './components/LastSaleCard.js';
 import { OpenSessionPanel } from './components/OpenSessionPanel.js';
 import { PaymentModal } from './components/PaymentModal.js';
 import { ProductGrid } from './components/ProductGrid.js';
+import { SaleHistoryList } from './components/SaleHistoryList.js';
 import { TicketPanel } from './components/TicketPanel.js';
 import { VoidSaleModal } from './components/VoidSaleModal.js';
 import { ticketTotalCents } from './ticket.js';
@@ -12,11 +13,14 @@ import { usePosActions } from './use-pos-actions.js';
 
 const describeError = (error: Error | null): string => error?.message ?? 'Error desconocido';
 
-/** Categoria activa: la elegida, o si no hay ninguna, la primera vendible. */
-const resolveActiveCategoryId = (
-  selectedId: string | null,
-  sellableCategories: readonly CategorySummaryDto[],
-): string | null => selectedId ?? sellableCategories[0]?.id ?? null;
+/** Un solo mensaje de error para el catalogo: el catalogo manda si hay ambos a la vez. */
+const catalogErrorMessage = (
+  categoriesError: Error | null,
+  productsError: Error | null,
+): string | null =>
+  categoriesError !== null || productsError !== null
+    ? describeError(categoriesError ?? productsError)
+    : null;
 
 const filterSellable = <T extends { readonly isSellable: boolean }>(items: readonly T[]): T[] =>
   items.filter((item) => item.isSellable);
@@ -45,15 +49,15 @@ export const PosPage = (): React.JSX.Element => {
     undo,
     open,
     payment,
-    lastSale,
+    buyNow,
+    sales,
     voidSale,
   } = usePosActions();
 
   const sellableCategories = filterSellable(categories.data ?? []);
-  // Se cae a la primera categoria disponible sin useEffect: es un valor derivado,
-  // no un efecto secundario, y evitar el efecto evita un render en cascada.
-  const activeCategoryId = resolveActiveCategoryId(selectedCategoryId, sellableCategories);
-  const sellableProducts = productsInCategory(products.data ?? [], activeCategoryId);
+  // Por defecto no hay categoria elegida: se ven todos los productos. Elegir
+  // una categoria filtra; el boton "Todas" (o volver a tocarla) la limpia.
+  const sellableProducts = productsInCategory(products.data ?? [], selectedCategoryId);
 
   if (session.loading && session.data === null) {
     return (
@@ -68,22 +72,23 @@ export const PosPage = (): React.JSX.Element => {
   }
 
   const total = ticketTotalCents(lines);
+  const catalogError = catalogErrorMessage(categories.error, products.error);
 
   return (
     <Grid gap="md" style={{ height: '100%' }}>
       <Grid.Col span={8}>
         <Stack gap="md">
-          {(categories.error !== null || products.error !== null) && (
-            <Alert color="red" title="No se pudo cargar el catalogo">
-              {describeError(categories.error ?? products.error)}
+          {catalogError !== null && (
+            <Alert color="red" title="No se pudo completar la accion">
+              {catalogError}
             </Alert>
           )}
           <CategoryStrip
             categories={sellableCategories}
-            selectedId={activeCategoryId}
+            selectedId={selectedCategoryId}
             onSelect={setSelectedCategoryId}
           />
-          <ProductGrid products={sellableProducts} onTap={addProduct} />
+          <ProductGrid products={sellableProducts} onBuyNow={buyNow.request} onAdd={addProduct} />
         </Stack>
       </Grid.Col>
       <Grid.Col span={4}>
@@ -96,7 +101,7 @@ export const PosPage = (): React.JSX.Element => {
             onUndo={undo}
             onCharge={payment.open}
           />
-          {lastSale !== null && <LastSaleCard sale={lastSale} onVoid={voidSale.open} />}
+          {sales.length > 0 && <SaleHistoryList sales={sales} onVoid={voidSale.open} />}
         </Stack>
       </Grid.Col>
 
@@ -109,17 +114,25 @@ export const PosPage = (): React.JSX.Element => {
         onConfirm={payment.confirm}
       />
 
-      {lastSale !== null && (
+      {voidSale.target !== null && (
         <VoidSaleModal
-          opened={voidSale.opened}
-          saleNumber={lastSale.saleNumber}
-          totalCents={lastSale.totalCents}
+          opened
+          saleNumber={voidSale.target.saleNumber}
+          totalCents={voidSale.target.totalCents}
           error={voidSale.error}
           saving={voidSale.saving}
           onClose={voidSale.close}
           onConfirm={voidSale.confirm}
         />
       )}
+
+      <BuyNowConfirmModal
+        product={buyNow.pending}
+        error={buyNow.error}
+        saving={buyNow.saving}
+        onCancel={buyNow.cancel}
+        onConfirm={buyNow.confirm}
+      />
     </Grid>
   );
 };

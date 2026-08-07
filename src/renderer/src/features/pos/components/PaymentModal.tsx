@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Alert, Button, Group, Modal, NumberInput, Stack, Text } from '@mantine/core';
+import { Alert, Button, Group, Modal, Stack, Text } from '@mantine/core';
 import { formatMoney } from '../../../shared/lib/format.js';
 
 interface Props {
@@ -8,10 +7,16 @@ interface Props {
   readonly error: string | null;
   readonly saving: boolean;
   readonly onClose: () => void;
-  readonly onConfirm: (tenderedCents: number) => void;
+  readonly onConfirm: () => void;
 }
 
-/** Pago en efectivo. El vuelto lo calcula el dominio; aca solo se muestra. */
+/**
+ * Confirmacion de cobro. Se cobra el importe exacto del ticket: no hace falta
+ * preguntar con cuanto paga el cliente para poder vender rapido (docs/00,
+ * la venta es el camino critico). Si en algun momento hace falta vuelto, ese
+ * caso se resuelve aparte, no agregando un campo que la mayoria de las
+ * ventas no necesita.
+ */
 export const PaymentModal = ({
   opened,
   totalCents,
@@ -19,72 +24,25 @@ export const PaymentModal = ({
   saving,
   onClose,
   onConfirm,
-}: Props): React.JSX.Element => {
-  const [tendered, setTendered] = useState<number | ''>('');
-  const [wasOpened, setWasOpened] = useState(opened);
+}: Props): React.JSX.Element => (
+  <Modal opened={opened} onClose={onClose} title="Cobrar" size="sm" centered>
+    <Stack gap="md">
+      {error !== null && (
+        <Alert color="red" title="No se pudo registrar la venta">
+          {error}
+        </Alert>
+      )}
 
-  // Reinicia el monto al abrir, ajustando el estado durante el render en vez de
-  // un efecto: es la forma recomendada por React para reaccionar a un cambio de
-  // prop sin el render extra que un useEffect posterior introduciria.
-  if (opened !== wasOpened) {
-    setWasOpened(opened);
-    if (opened) {
-      setTendered('');
-    }
-  }
+      <Group justify="space-between">
+        <Text>Total</Text>
+        <Text fw={700} size="xl" ff="monospace">
+          {formatMoney(totalCents)}
+        </Text>
+      </Group>
 
-  const tenderedCents = Math.round((typeof tendered === 'number' ? tendered : 0) * 100);
-  const change = tenderedCents - totalCents;
-  const valid = typeof tendered === 'number' && tenderedCents >= totalCents;
-
-  return (
-    <Modal opened={opened} onClose={onClose} title="Cobrar" size="sm" centered>
-      <Stack gap="md">
-        {error !== null && (
-          <Alert color="red" title="No se pudo registrar la venta">
-            {error}
-          </Alert>
-        )}
-
-        <Group justify="space-between">
-          <Text>Total</Text>
-          <Text fw={700} size="xl" ff="monospace">
-            {formatMoney(totalCents)}
-          </Text>
-        </Group>
-
-        <NumberInput
-          label="Efectivo entregado"
-          size="lg"
-          min={0}
-          decimalScale={2}
-          value={tendered}
-          onChange={(value) => {
-            setTendered(typeof value === 'number' ? value : '');
-          }}
-          autoFocus
-        />
-
-        {typeof tendered === 'number' && tenderedCents >= totalCents && (
-          <Group justify="space-between">
-            <Text c="dimmed">Vuelto</Text>
-            <Text fw={600} ff="monospace">
-              {formatMoney(change)}
-            </Text>
-          </Group>
-        )}
-
-        <Button
-          size="lg"
-          loading={saving}
-          disabled={!valid}
-          onClick={() => {
-            onConfirm(tenderedCents);
-          }}
-        >
-          Confirmar cobro
-        </Button>
-      </Stack>
-    </Modal>
-  );
-};
+      <Button size="lg" loading={saving} onClick={onConfirm}>
+        Confirmar e imprimir
+      </Button>
+    </Stack>
+  </Modal>
+);
