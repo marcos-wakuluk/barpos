@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { launchApp, loginAs, readAdminPin, waitForLogin, type LaunchedApp } from './support/app.js';
+import {
+  invokeIpc,
+  launchApp,
+  loginAs,
+  readAdminPin,
+  waitForLogin,
+  type LaunchedApp,
+} from './support/app.js';
 
 /**
  * Camino critico del producto (docs/07): un administrador da de alta el
@@ -51,20 +58,16 @@ test('el administrador crea un producto en esa categoria', async () => {
 
 test('el administrador crea un cajero', async () => {
   const { window } = launched;
-  await window.getByRole('link', { name: 'Usuarios' }).click();
-  await window.getByRole('button', { name: 'Nuevo usuario' }).click();
-
-  const modal = window.getByRole('dialog');
-  await modal.getByRole('textbox', { name: 'Nombre completo' }).fill('Nicolas Perez');
-  await modal.getByRole('textbox', { name: 'Usuario', exact: true }).fill('nico');
-  await modal.getByRole('combobox', { name: 'Rol' }).click();
-  await window.getByRole('option', { name: 'CASHIER' }).click();
-  await modal.getByLabel('PIN inicial').fill('4071');
-  await modal.getByRole('button', { name: 'Crear usuario' }).click();
-
-  await expect(window.getByRole('cell', { name: 'Nicolas Perez' })).toBeVisible({
-    timeout: 10_000,
+  // La pantalla de usuarios esta oculta en esta entrega (feature-flags.ts,
+  // FEATURE_MULTI_USER=false): el alta se hace via IPC directo, el mismo
+  // canal que usaria la UI si estuviera visible.
+  const outcome = await invokeIpc(launched, 'users.create', {
+    fullName: 'Nicolas Perez',
+    username: 'nico',
+    pin: '4071',
+    roleId: 'role-cashier',
   });
+  expect(outcome.ok).toBe(true);
 
   await window.getByRole('button', { name: /Administrador/ }).click();
   await window.getByRole('menuitem', { name: 'Cerrar sesion' }).click();

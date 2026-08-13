@@ -15,6 +15,8 @@ import type { PrintingModule } from '../printing/printing-module.js';
 import { createPrintingModule } from '../printing/printing-module.js';
 import type { OnboardingModule } from '../onboarding/onboarding-module.js';
 import { createOnboardingModule } from '../onboarding/onboarding-module.js';
+import type { CompanySettingsModule } from '../onboarding/company-settings-module.js';
+import { createCompanySettingsModule } from '../onboarding/company-settings-module.js';
 import { UpdaterService } from '../updater/updater-service.js';
 import { SessionManager } from '../session/session-manager.js';
 import { IpcEventPublisher } from '../ipc/ipc-events.js';
@@ -43,6 +45,7 @@ export interface Application {
   readonly backup: BackupModule;
   readonly printing: PrintingModule;
   readonly onboarding: OnboardingModule;
+  readonly companySettings: CompanySettingsModule;
   readonly updater: UpdaterService;
   readonly session: SessionManager;
   readonly events: IpcEventPublisher;
@@ -76,6 +79,7 @@ export const createApplication = async (
   const backupModule = createBackupModule(context, domain);
   const printingModule = createPrintingModule(context, authModule.siteId);
   const onboardingModule = createOnboardingModule(context, domain, authModule.siteId);
+  const companySettingsModule = createCompanySettingsModule(context, domain, authModule.siteId);
   const updater = new UpdaterService(context.logger);
 
   return {
@@ -89,6 +93,7 @@ export const createApplication = async (
     backup: backupModule,
     printing: printingModule,
     onboarding: onboardingModule,
+    companySettings: companySettingsModule,
     updater,
     session,
     events,

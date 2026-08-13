@@ -1,10 +1,15 @@
-import { Avatar, Button, Group, Menu, Text } from '@mantine/core';
+import { Avatar, Menu, Text, UnstyledButton } from '@mantine/core';
 import { useNavigate } from 'react-router';
 import type { AuthSessionDto } from '@contracts/dto/auth.dto.js';
 import { invoke } from '../shared/lib/ipc.js';
 import { useSessionStore } from '../stores/session.store.js';
 
-/** Usuario en sesion y salida. Siempre visible en la barra superior. */
+/**
+ * Usuario en sesion y salida. Siempre visible en la barra superior, pero solo
+ * como icono: en una barra con muchas secciones, el nombre completo sobra.
+ * El nombre accesible sigue siendo el nombre completo (no solo la inicial)
+ * para que lectores de pantalla y los tests puedan identificar el boton.
+ */
 export const SessionMenu = ({
   session,
 }: {
@@ -24,16 +29,11 @@ export const SessionMenu = ({
   return (
     <Menu position="bottom-end" width={220}>
       <Menu.Target>
-        <Button variant="subtle" px="xs">
-          <Group gap="xs" wrap="nowrap">
-            <Avatar size={28} radius="xl" color="brand">
-              {session.fullName.charAt(0).toUpperCase()}
-            </Avatar>
-            <Text size="sm" fw={500} visibleFrom="sm">
-              {session.fullName}
-            </Text>
-          </Group>
-        </Button>
+        <UnstyledButton aria-label={session.fullName}>
+          <Avatar size={28} radius="xl" color="brand">
+            {session.fullName.charAt(0).toUpperCase()}
+          </Avatar>
+        </UnstyledButton>
       </Menu.Target>
 
       <Menu.Dropdown>

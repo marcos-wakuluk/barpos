@@ -5,6 +5,7 @@ import {
   RestoreBackupInputSchema,
   RestoreBackupResultSchema,
 } from '../dto/backup.dto.js';
+import { CompanySettingsSchema, UpdateCompanySettingsInputSchema } from '../dto/company.dto.js';
 import { CompleteOnboardingInputSchema, OnboardingStatusSchema } from '../dto/onboarding.dto.js';
 import {
   PrintJobSchema,
@@ -114,6 +115,18 @@ export const opsContract = {
   'onboarding.complete': {
     input: CompleteOnboardingInputSchema,
     output: OnboardingStatusSchema,
+    access: requires('settings.manage'),
+  },
+
+  // ── Datos del negocio ──────────────────────────────────────────────────
+  'company.settings.get': {
+    input: z.void(),
+    output: CompanySettingsSchema,
+    access: AUTHENTICATED,
+  },
+  'company.settings.update': {
+    input: UpdateCompanySettingsInputSchema,
+    output: CompanySettingsSchema,
     access: requires('settings.manage'),
   },
 } as const satisfies Record<string, IpcProcedure>;

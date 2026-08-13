@@ -4,6 +4,7 @@ import { ChangePinPage } from '../features/auth/ChangePinPage.js';
 import { BackupsPage } from '../features/backups/BackupsPage.js';
 import { CashSessionPage } from '../features/cash/CashSessionPage.js';
 import { CategoriesPage } from '../features/catalog/CategoriesPage.js';
+import { CompanyPage } from '../features/company/CompanyPage.js';
 import { ProductsPage } from '../features/catalog/ProductsPage.js';
 import { DiagnosticsPage } from '../features/diagnostics/DiagnosticsPage.js';
 import { OnboardingPage } from '../features/onboarding/OnboardingPage.js';
@@ -13,6 +14,7 @@ import { ReportsPage } from '../features/reports/ReportsPage.js';
 import { UsersPage } from '../features/users/UsersPage.js';
 import { AppShellLayout } from './AppShellLayout.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
+import { FEATURE_MULTI_USER } from './feature-flags.js';
 import { RequirePermission } from './RequirePermission.js';
 import { SessionGate } from './SessionGate.js';
 import { theme } from './theme.js';
@@ -88,13 +90,23 @@ export const App = (): React.JSX.Element => (
                 }
               />
               <Route
-                path="/usuarios"
+                path="/empresa"
                 element={
-                  <RequirePermission permission="user.manage">
-                    <UsersPage />
+                  <RequirePermission permission="settings.manage">
+                    <CompanyPage />
                   </RequirePermission>
                 }
               />
+              {FEATURE_MULTI_USER && (
+                <Route
+                  path="/usuarios"
+                  element={
+                    <RequirePermission permission="user.manage">
+                      <UsersPage />
+                    </RequirePermission>
+                  }
+                />
+              )}
               <Route path="*" element={<Navigate to="/diagnostico" replace />} />
             </Route>
           </Routes>

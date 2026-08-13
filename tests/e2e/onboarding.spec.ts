@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { launchApp, readAdminPin, waitForLogin, enterPin, type LaunchedApp } from './support/app.js';
+import {
+  launchApp,
+  readAdminPin,
+  waitForLogin,
+  enterPin,
+  type LaunchedApp,
+} from './support/app.js';
 
 /**
  * Asistente de primera configuracion (docs/07, X-07): aparece una sola vez,

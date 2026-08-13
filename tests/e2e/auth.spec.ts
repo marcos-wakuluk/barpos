@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   enterPin,
+  invokeIpc,
   launchApp,
   loginAs,
   readAdminPin,
@@ -66,32 +67,22 @@ test('con el PIN correcto entra y ve la aplicacion', async () => {
   await expect(launched.window.getByText('Bienvenido a BarPOS')).toBeVisible();
 });
 
-test('el administrador ve la pantalla de usuarios', async () => {
-  await launched.window.getByRole('link', { name: 'Usuarios' }).click();
-
-  await expect(launched.window.getByRole('heading', { name: 'Usuarios' })).toBeVisible();
-  // `exact` es imprescindible: sin el, 'admin' tambien matchea 'Administrador'
-  // y la insignia 'ADMIN'. Ver la nota sobre locators en support/app.ts.
-  await expect(launched.window.getByText('admin', { exact: true })).toBeVisible();
+test('la pantalla de usuarios esta oculta en esta entrega (FEATURE_MULTI_USER=false)', async () => {
+  // Esta primera version es de un solo operador (propuesta comercial): la
+  // gestion de usuarios queda desarrollada pero oculta hasta que se
+  // presupueste como ampliacion. Ni el propio administrador la ve.
+  await expect(launched.window.getByRole('link', { name: 'Usuarios' })).toBeHidden();
 });
 
-test('crea un cajero y aparece en la tabla', async () => {
-  await launched.window.getByRole('button', { name: 'Nuevo usuario' }).click();
-
-  const modal = launched.window.getByRole('dialog');
-
-  await modal.getByRole('textbox', { name: 'Nombre completo' }).fill('Nicolas Perez');
-  await modal.getByRole('textbox', { name: 'Usuario', exact: true }).fill('nico');
-  await modal.getByRole('combobox', { name: 'Rol' }).click();
-  await launched.window.getByRole('option', { name: 'CASHIER' }).click();
-  // Un input de contrasena no expone rol `textbox`: es el caso donde `getByLabel`
-  // es la opcion correcta y no un atajo.
-  await modal.getByLabel('PIN inicial').fill('4071');
-  await modal.getByRole('button', { name: 'Crear usuario' }).click();
-
-  await expect(launched.window.getByRole('cell', { name: 'Nicolas Perez' })).toBeVisible({
-    timeout: 10_000,
+test('crea un cajero via IPC (el backend sigue funcionando aunque la UI este oculta)', async () => {
+  const outcome = await invokeIpc(launched, 'users.create', {
+    fullName: 'Nicolas Perez',
+    username: 'nico',
+    pin: '4071',
+    roleId: 'role-cashier',
   });
+
+  expect(outcome.ok).toBe(true);
 });
 
 test('cerrar sesion vuelve al login', async () => {

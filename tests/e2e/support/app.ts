@@ -178,6 +178,31 @@ export const loginAs = async (
   }
 };
 
+/**
+ * Invoca un canal IPC directamente desde el renderer de la app lanzada.
+ *
+ * Sirve para ejercitar canales cuya UI esta oculta detras de un feature flag
+ * (ver `feature-flags.ts`) sin dejar de probar el backend real.
+ */
+export const invokeIpc = async (
+  launched: LaunchedApp,
+  channel: string,
+  payload?: unknown,
+): Promise<{ ok: boolean; data?: unknown; error?: { code: string; message?: string } }> =>
+  launched.window.evaluate(
+    async ({ channel: ch, payload: input }) => {
+      const scope = globalThis as unknown as {
+        barpos: { invoke: (channel: string, payload?: unknown) => Promise<unknown> };
+      };
+      return scope.barpos.invoke(ch, input) as Promise<{
+        ok: boolean;
+        data?: unknown;
+        error?: { code: string; message?: string };
+      }>;
+    },
+    { channel, payload },
+  );
+
 /** Foto del estado actual para adjuntar a un fallo. */
 const describeScreen = async (launched: LaunchedApp): Promise<string> => {
   const visible = await launched.window

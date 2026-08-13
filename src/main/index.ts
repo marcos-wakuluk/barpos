@@ -11,6 +11,7 @@ import { registerAuthHandlers } from './ipc/handlers/auth.handlers.js';
 import { registerBackupHandlers } from './ipc/handlers/backup.handlers.js';
 import { registerCashSessionHandlers } from './ipc/handlers/cash-session.handlers.js';
 import { registerCatalogHandlers } from './ipc/handlers/catalog.handlers.js';
+import { registerCompanyHandlers } from './ipc/handlers/company.handlers.js';
 import { registerOnboardingHandlers } from './ipc/handlers/onboarding.handlers.js';
 import { registerPrintingHandlers } from './ipc/handlers/printing.handlers.js';
 import { registerReportsHandlers } from './ipc/handlers/reports.handlers.js';
@@ -86,6 +87,7 @@ const bootstrap = async (): Promise<void> => {
   registerBackupHandlers(router, application);
   registerPrintingHandlers(router, application);
   registerOnboardingHandlers(router, application);
+  registerCompanyHandlers(router, application);
   router.listen();
 
   stoppers.push(
