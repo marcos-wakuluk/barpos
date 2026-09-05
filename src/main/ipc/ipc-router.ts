@@ -47,6 +47,24 @@ export class IpcRouter {
     return this;
   }
 
+  /**
+   * Igual que `register`, sin el tipado por canal especifico.
+   *
+   * Hace falta para un solo caso: la CLIENT del multipuesto en LAN, que
+   * registra el MISMO reenviador HTTP para decenas de canales que no conoce
+   * uno por uno en tiempo de compilacion (`main/bootstrap/client-bootstrap`).
+   * La seguridad de tipos no se pierde en el camino — la entrada y la salida
+   * siguen validandose con el `ipcContract` real en `dispatch` — esto solo
+   * relaja la firma de *registro*, que es lo unico que no puede expresarse
+   * con un tipo generico sobre una union grande sin duplicar el mapa entero.
+   */
+  registerAny(
+    channel: IpcChannel,
+    handler: (input: unknown, context: IpcContext) => Promise<unknown>,
+  ): this {
+    return this.register(channel, handler as IpcHandler<IpcChannel>);
+  }
+
   /** Expone en ipcMain unicamente los canales registrados. Nada mas existe. */
   listen(): void {
     for (const [channel, handler] of this.handlers) {
@@ -63,10 +81,43 @@ export class IpcRouter {
     }
   }
 
+  /**
+   * Punto de entrada para transportes que no son el IPC local de Electron
+   * (hoy: el servidor LAN de `main/lan`). Mismo router, misma validacion,
+   * misma cadena de middlewares — solo cambia de donde sale la sesion: en vez
+   * de la del puesto (`currentSession`), la que resuelve el llamador a partir
+   * del token que mando el dispositivo remoto.
+   *
+   * Es la razon de ser de esta clase separada de `ipcMain`: el core no sabe
+   * que existe, y el transporte es un detalle de infraestructura que se puede
+   * duplicar sin tocar un solo caso de uso (docs/01-arquitectura, seccion 7).
+   */
+  async handle(
+    channel: IpcChannel,
+    payload: unknown,
+    session: AuthSession | null,
+  ): Promise<IpcEnvelope<unknown>> {
+    const handler = this.handlers.get(channel);
+    if (handler === undefined) {
+      return {
+        ok: false,
+        error: {
+          kind: 'NOT_FOUND',
+          code: 'UNKNOWN_CHANNEL',
+          message: `Canal desconocido: ${channel}`,
+        },
+        requestId: this.ids.next(),
+        durationMs: 0,
+      };
+    }
+    return this.dispatch(channel, handler, payload, session);
+  }
+
   private async dispatch(
     channel: IpcChannel,
     handler: IpcHandler<IpcChannel>,
     payload: unknown,
+    session: AuthSession | null = this.currentSession(),
   ): Promise<IpcEnvelope<unknown>> {
     const requestId = this.ids.next();
     const startedAt = Date.now();
@@ -74,7 +125,7 @@ export class IpcRouter {
       channel,
       requestId,
       startedAt,
-      session: this.currentSession(),
+      session,
       logger: this.logger.child({ requestId, channel }),
     };
 

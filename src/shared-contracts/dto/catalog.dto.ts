@@ -43,6 +43,9 @@ export const ProductSummarySchema = z.object({
   isActive: z.boolean(),
   isFavorite: z.boolean(),
   isSellable: z.boolean(),
+  trackStock: z.boolean(),
+  stockQty: z.number().int().nullable(),
+  isInStock: z.boolean(),
 });
 
 export const CreateProductInputSchema = z.object({
@@ -54,6 +57,8 @@ export const CreateProductInputSchema = z.object({
   color: z.string().nullable().optional(),
   icon: z.string().nullable().optional(),
   isFavorite: z.boolean().optional(),
+  trackStock: z.boolean().optional(),
+  stockQty: z.number().int().nonnegative().nullable().optional(),
 });
 
 export const UpdateProductInputSchema = z.object({
@@ -67,6 +72,13 @@ export const UpdateProductInputSchema = z.object({
   sortOrder: z.number().int().nonnegative().optional(),
   isFavorite: z.boolean().optional(),
   isActive: z.boolean().optional(),
+  trackStock: z.boolean().optional(),
+  stockQty: z.number().int().nonnegative().optional(),
+});
+
+export const UpdateStockInputSchema = z.object({
+  productId: z.string().min(1),
+  stockQty: z.number().int().nonnegative(),
 });
 
 export const ChangePriceInputSchema = z.object({

@@ -40,6 +40,18 @@ export class AddMovementUseCase implements UseCase<AddMovementInput, MovementSum
       }
       session.assertOpen();
 
+      // Retiros y gastos sacan plata del cajon fisico: no puede pedirse mas
+      // de lo que hay ahora mismo (efectivo esperado, ya descontando lo que
+      // se retiro antes en este mismo turno). Ingresos y ajustes no bajan el
+      // cajon, asi que no tienen este limite.
+      if (input.type === 'WITHDRAWAL' || input.type === 'EXPENSE') {
+        const totals = await this.deps.cashSessions.totalsOf(session.id);
+        const available = session.peek(totals);
+        if (input.amountCents > available.cents) {
+          return err(CashErrors.insufficientCash(available.cents, input.amountCents));
+        }
+      }
+
       const now = this.deps.clock.now();
       const movement = CashMovement.create({
         id: asId<CashMovementId>(this.deps.ids.next()),

@@ -3,6 +3,8 @@ export interface LastSale {
   readonly saleNumber: number;
   readonly totalCents: number;
   readonly voided: boolean;
+  /** Metodo del primer pago de la venta (hoy siempre uno solo: CASH o TRANSFER). */
+  readonly paymentMethod: string;
 }
 
 export interface TicketLine {

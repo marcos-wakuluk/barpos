@@ -20,12 +20,14 @@ export const ROLE_IDS = {
   admin: asId<RoleId>('role-admin'),
   manager: asId<RoleId>('role-manager'),
   cashier: asId<RoleId>('role-cashier'),
+  barman: asId<RoleId>('role-barman'),
 };
 
 export const buildRoles = (): Role[] => [
   Role.system(ROLE_IDS.admin, SystemRole.ADMIN),
   Role.system(ROLE_IDS.manager, SystemRole.MANAGER),
   Role.system(ROLE_IDS.cashier, SystemRole.CASHIER),
+  Role.system(ROLE_IDS.barman, SystemRole.BARMAN),
 ];
 
 export const buildUser = (overrides: {

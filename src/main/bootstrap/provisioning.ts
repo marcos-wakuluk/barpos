@@ -1,9 +1,17 @@
+import { app } from 'electron';
 import { computeMachineFingerprint } from '@core/shared/infrastructure/machine/machine-fingerprint.js';
 import { writeFileAtomic } from '@core/shared/infrastructure/fs/atomic-file.js';
 import type { SeedReport } from '@core/features/provisioning/seed-runner.js';
 import { join } from 'node:path';
 import type { AppContext } from './app-context.js';
 import type { DomainContainer } from './container.js';
+
+/**
+ * PIN fijo del administrador, SOLO para correr sin empaquetar (`npm run dev`).
+ * Cualquier instalador real (`app.isPackaged`) sigue con el PIN aleatorio de
+ * siempre — ver `admin-pin.ts` para el porque.
+ */
+const DEV_FIXED_ADMIN_PIN = '110991';
 
 const FIRST_ACCESS_FILE = 'PRIMER-ACCESO.txt';
 
@@ -28,6 +36,7 @@ export const provisionInstallation = async (
       timezone: config.locale.timezone,
       currency: config.locale.currency,
       now: context.clock.now(),
+      ...(app.isPackaged ? {} : { fixedAdminPin: DEV_FIXED_ADMIN_PIN }),
     }),
   );
 

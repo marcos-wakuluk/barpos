@@ -20,6 +20,7 @@ export const Permission = {
   CATALOG_READ: 'catalog.read',
   CATALOG_WRITE: 'catalog.write',
   CATALOG_PRICE: 'catalog.price',
+  CATALOG_STOCK: 'catalog.stock',
 
   // Reportes
   REPORT_READ: 'report.read',
@@ -46,6 +47,7 @@ export const SystemRole = {
   ADMIN: 'ADMIN',
   MANAGER: 'MANAGER',
   CASHIER: 'CASHIER',
+  BARMAN: 'BARMAN',
 } as const;
 
 export type SystemRole = (typeof SystemRole)[keyof typeof SystemRole];
@@ -70,6 +72,7 @@ export const SYSTEM_ROLE_PERMISSIONS: Readonly<Record<SystemRole, readonly strin
     Permission.CASH_MOVEMENT,
     Permission.CATALOG_READ,
     Permission.CATALOG_WRITE,
+    Permission.CATALOG_STOCK,
     Permission.REPORT_READ,
     Permission.REPORT_EXPORT,
     Permission.AUDIT_READ,
@@ -80,5 +83,11 @@ export const SYSTEM_ROLE_PERMISSIONS: Readonly<Record<SystemRole, readonly strin
     Permission.SALE_REPRINT,
     Permission.CASH_OPEN,
     Permission.CATALOG_READ,
+  ],
+  BARMAN: [
+    Permission.SALE_REGISTER,
+    Permission.SALE_VOID_OWN,
+    Permission.CATALOG_READ,
+    Permission.CATALOG_STOCK,
   ],
 };

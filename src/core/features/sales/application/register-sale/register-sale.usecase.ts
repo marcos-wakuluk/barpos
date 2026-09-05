@@ -111,6 +111,10 @@ export class RegisterSaleUseCase implements UseCase<RegisterSaleInput, SaleSumma
       }
       const category = await this.deps.categories.findById(product.categoryId);
 
+      // Descuenta el stock dentro de la misma transaccion que registra la venta.
+      product.decrementStock(lineInput.quantity);
+      await this.deps.products.save(product);
+
       lines.push(
         SaleLine.create({
           id: asId<SaleLineId>(this.deps.ids.next()),

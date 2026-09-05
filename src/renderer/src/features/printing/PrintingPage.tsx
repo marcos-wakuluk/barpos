@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Card, Grid, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { Card, Grid, Group, Loader, ScrollArea, Stack, Text, Title } from '@mantine/core';
 import { IpcCallError } from '@contracts/ipc/error.js';
 import { useIpcQuery } from '../../shared/hooks/useIpcQuery.js';
 import { invoke } from '../../shared/lib/ipc.js';
+import { PrinterConfigCard } from './components/PrinterConfigCard.js';
 import { PrintQueueTable } from './components/PrintQueueTable.js';
 import { TemplateForm, type TemplateFormValues } from './components/TemplateForm.js';
 import { TicketPreviewCard } from './components/TicketPreviewCard.js';
@@ -15,6 +16,7 @@ export const PrintingPage = (): React.JSX.Element => {
   const template = useIpcQuery('printing.template.get');
   const preview = useIpcQuery('printing.preview');
   const jobs = useIpcQuery('printing.jobs.list');
+  const settings = useIpcQuery('system.config.get');
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -42,9 +44,19 @@ export const PrintingPage = (): React.JSX.Element => {
     setTesting(true);
     setTestError(null);
     setTestResult(null);
+    // El backend ya intenta imprimir antes de responder (no espera al
+    // vigilante de la cola), asi que aca se sabe al toque si funciono o no.
     invoke('printing.testPrint')
-      .then(() => {
-        setTestResult('Se encolo un ticket de prueba. Va a aparecer en la cola en unos segundos.');
+      .then((job) => {
+        if (job.status === 'PRINTED') {
+          setTestResult('Se envio el ticket de prueba a la impresora.');
+        } else if (job.status === 'FAILED') {
+          setTestError(job.lastError ?? 'La impresora rechazo el ticket de prueba.');
+        } else {
+          setTestResult(
+            'Quedo pendiente: va a reintentar solo en unos segundos. Fijate el resultado en la cola de abajo.',
+          );
+        }
         jobs.refetch();
       })
       .catch((cause: unknown) => {
@@ -74,16 +86,27 @@ export const PrintingPage = (): React.JSX.Element => {
 
       <Grid>
         <Grid.Col span={{ base: 12, md: 5 }}>
-          <Card withBorder radius="md" p="md">
-            {template.data !== null && (
-              <TemplateForm
-                template={template.data}
-                error={saveError}
-                saving={saving}
-                onSubmit={save}
+          <Stack gap="lg">
+            {settings.data !== null && (
+              <PrinterConfigCard
+                transport={settings.data.printing.transport}
+                deviceName={settings.data.printing.deviceName}
+                host={settings.data.printing.host}
+                port={settings.data.printing.port}
               />
             )}
-          </Card>
+
+            <Card withBorder radius="md" p="md">
+              {template.data !== null && (
+                <TemplateForm
+                  template={template.data}
+                  error={saveError}
+                  saving={saving}
+                  onSubmit={save}
+                />
+              )}
+            </Card>
+          </Stack>
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 7 }}>
           <Stack gap="lg">
@@ -100,7 +123,9 @@ export const PrintingPage = (): React.JSX.Element => {
             <Card withBorder radius="md" p="md">
               <Stack gap="sm">
                 <Title order={4}>Cola de impresion</Title>
-                <PrintQueueTable jobs={jobs.data ?? []} />
+                <ScrollArea.Autosize mah={360}>
+                  <PrintQueueTable jobs={jobs.data ?? []} />
+                </ScrollArea.Autosize>
               </Stack>
             </Card>
           </Stack>

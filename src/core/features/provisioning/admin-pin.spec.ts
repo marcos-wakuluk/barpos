@@ -15,4 +15,13 @@ describe('generateAdminPin', () => {
     const generated = new Set(Array.from({ length: 100 }, () => generateAdminPin().reveal()));
     expect(generated.size).toBeGreaterThan(90);
   });
+
+  it('con fixedPin devuelve siempre ese PIN (solo lo usa main en dev)', () => {
+    expect(generateAdminPin('110991').reveal()).toBe('110991');
+    expect(generateAdminPin('110991').reveal()).toBe('110991');
+  });
+
+  it('con fixedPin invalido, rompe en vez de aceptarlo en silencio', () => {
+    expect(() => generateAdminPin('1234')).toThrow();
+  });
 });

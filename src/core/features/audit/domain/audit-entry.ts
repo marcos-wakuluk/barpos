@@ -21,6 +21,7 @@ export const AuditAction = {
   PRODUCT_CREATED: 'product.created',
   PRODUCT_UPDATED: 'product.updated',
   PRODUCT_PRICE_CHANGED: 'product.price.changed',
+  PRODUCT_STOCK_CHANGED: 'product.stock.changed',
   PRODUCT_ARCHIVED: 'product.archived',
   CATEGORY_CREATED: 'category.created',
   CATEGORY_UPDATED: 'category.updated',

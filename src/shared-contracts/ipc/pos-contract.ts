@@ -9,6 +9,7 @@ import {
   ProductSummarySchema,
   UpdateCategoryInputSchema,
   UpdateProductInputSchema,
+  UpdateStockInputSchema,
 } from '../dto/catalog.dto.js';
 import {
   AddMovementInputSchema,
@@ -75,6 +76,11 @@ export const posContract = {
     input: UpdateProductInputSchema,
     output: ProductSummarySchema,
     access: requires('catalog.write'),
+  },
+  'catalog.products.updateStock': {
+    input: UpdateStockInputSchema,
+    output: ProductSummarySchema,
+    access: requires('catalog.stock'),
   },
   'catalog.products.changePrice': {
     input: ChangePriceInputSchema,

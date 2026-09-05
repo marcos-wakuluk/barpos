@@ -32,4 +32,19 @@ export const CatalogErrors = {
     new BusinessRuleError('CATALOG_INVALID_COLOR', 'El color debe ser hexadecimal (#RRGGBB)', {
       value,
     }),
+
+  stockNotTracked: (): BusinessRuleError =>
+    new BusinessRuleError(
+      'CATALOG_STOCK_NOT_TRACKED',
+      'El producto no tiene control de stock activo',
+    ),
+
+  invalidStock: (value: number): BusinessRuleError =>
+    new BusinessRuleError(
+      'CATALOG_INVALID_STOCK',
+      'La cantidad de stock debe ser un entero no negativo',
+      {
+        value,
+      },
+    ),
 };

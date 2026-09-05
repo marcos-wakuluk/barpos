@@ -5,6 +5,7 @@ import type { AuthSession } from '../../../auth/application/auth-session.js';
 import { PaymentMethod } from '../../domain/payment.vo.js';
 import { RegisterSaleUseCase } from '../register-sale/register-sale.usecase.js';
 import { buildRegisterSaleContext, CASHIER, SITE } from '../../testing/sales.fixtures.js';
+import { buildProduct, CATEGORY_IDS } from '../../../catalog/testing/catalog.fixtures.js';
 import { VoidSaleUseCase } from './void-sale.usecase.js';
 
 type Context = ReturnType<typeof buildRegisterSaleContext>;
@@ -104,5 +105,35 @@ describe('VoidSaleUseCase', () => {
     const result = await voidSale.execute({ actor: CASHIER_ACTOR, saleId, reason: 'x' });
 
     expect(isErr(result) && result.error.code).toBe('SALE_VOID_CLOSED_SESSION');
+  });
+
+  it('repone el stock del producto al anular la venta', async () => {
+    ctx.products.seed(
+      buildProduct({
+        id: 'product-con-stock',
+        categoryId: CATEGORY_IDS.cervezas,
+        priceCents: 250000,
+        trackStock: true,
+        stockQty: 10,
+      }),
+    );
+    const register = new RegisterSaleUseCase(ctx);
+    const sale = unwrap(
+      await register.execute({
+        actor: CASHIER_ACTOR,
+        lines: [{ productId: asId('product-con-stock'), quantity: 3 }],
+        payments: [{ method: PaymentMethod.CASH, amountCents: 750000 }],
+        clientRequestId: 'sale-con-stock',
+      }),
+    );
+
+    const afterSale = await ctx.products.findById(asId('product-con-stock'));
+    expect(afterSale?.stockQty).toBe(7);
+
+    const voidSale = new VoidSaleUseCase(ctx);
+    unwrap(await voidSale.execute({ actor: CASHIER_ACTOR, saleId: sale.id, reason: 'se rompio' }));
+
+    const afterVoid = await ctx.products.findById(asId('product-con-stock'));
+    expect(afterVoid?.stockQty).toBe(10);
   });
 });

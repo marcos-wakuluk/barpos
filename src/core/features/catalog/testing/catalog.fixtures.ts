@@ -52,6 +52,8 @@ export const buildProduct = (overrides: {
   name?: string;
   priceCents?: number;
   sku?: string | null;
+  trackStock?: boolean;
+  stockQty?: number | null;
 }): Product =>
   Product.create({
     id: asId<ProductId>(overrides.id ?? PRODUCT_IDS.quilmes),
@@ -60,6 +62,8 @@ export const buildProduct = (overrides: {
     name: overrides.name ?? 'Quilmes 1L',
     price: Money.fromCents(overrides.priceCents ?? 250000),
     sku: overrides.sku ?? null,
+    ...(overrides.trackStock !== undefined && { trackStock: overrides.trackStock }),
+    ...(overrides.stockQty !== undefined && { stockQty: overrides.stockQty }),
   });
 
 /** Contexto completo de catalogo cableado con dobles. */

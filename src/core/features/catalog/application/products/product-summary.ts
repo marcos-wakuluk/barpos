@@ -15,6 +15,9 @@ export interface ProductSummary {
   readonly isActive: boolean;
   readonly isFavorite: boolean;
   readonly isSellable: boolean;
+  readonly trackStock: boolean;
+  readonly stockQty: number | null;
+  readonly isInStock: boolean;
 }
 
 export const toProductSummary = (product: Product): ProductSummary => ({
@@ -31,4 +34,7 @@ export const toProductSummary = (product: Product): ProductSummary => ({
   isActive: product.isActive,
   isFavorite: product.isFavorite,
   isSellable: product.isSellable,
+  trackStock: product.trackStock,
+  stockQty: product.stockQty,
+  isInStock: product.isInStock,
 });

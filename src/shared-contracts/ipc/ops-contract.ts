@@ -8,6 +8,7 @@ import {
 import { CompanySettingsSchema, UpdateCompanySettingsInputSchema } from '../dto/company.dto.js';
 import { CompleteOnboardingInputSchema, OnboardingStatusSchema } from '../dto/onboarding.dto.js';
 import {
+  PrinterDeviceSchema,
   PrintJobSchema,
   TicketPreviewSchema,
   TicketTemplateSchema,
@@ -104,6 +105,11 @@ export const opsContract = {
     input: z.void(),
     output: PrintJobSchema,
     access: requires('sale.reprint'),
+  },
+  'printing.printers.list': {
+    input: z.void(),
+    output: z.array(PrinterDeviceSchema),
+    access: requires('settings.manage'),
   },
 
   // ── Asistente de primera configuracion ────────────────────────────────

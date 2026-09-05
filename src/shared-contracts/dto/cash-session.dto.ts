@@ -44,6 +44,7 @@ export const CashSessionCloseResultSchema = z.object({
 export const CashPeekSchema = z.object({
   sessionId: z.string(),
   expectedCents: z.number().int(),
+  transferCents: z.number().int(),
 });
 
 export const ForceCloseSessionInputSchema = z.object({

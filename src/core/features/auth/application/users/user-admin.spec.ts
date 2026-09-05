@@ -251,7 +251,7 @@ describe('consultas', () => {
     const ctx = buildAuthContext();
     const roles = unwrap(await new ListRolesUseCase(ctx.roles).execute());
 
-    expect(roles.map((r) => r.name).sort()).toEqual(['ADMIN', 'CASHIER', 'MANAGER']);
+    expect(roles.map((r) => r.name).sort()).toEqual(['ADMIN', 'BARMAN', 'CASHIER', 'MANAGER']);
     expect(roles.find((r) => r.name === 'ADMIN')?.isAdmin).toBe(true);
     expect(roles.every((r) => r.isSystem)).toBe(true);
   });

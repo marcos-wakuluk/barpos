@@ -4,11 +4,11 @@ import { GetOrCreateTemplateUseCase } from '@core/features/printing/application/
 import { ListPrintJobsUseCase } from '@core/features/printing/application/list-print-jobs.usecase.js';
 import { ProcessPrintQueueUseCase } from '@core/features/printing/application/process-print-queue.usecase.js';
 import { UpdateTemplateUseCase } from '@core/features/printing/application/update-template.usecase.js';
-import { NullFileTransport } from '@core/features/printing/infrastructure/transports/null-file-transport.js';
 import { PrismaPrintJobRepository } from '@core/features/printing/infrastructure/prisma-print-job.repository.js';
 import { PrismaTicketTemplateRepository } from '@core/features/printing/infrastructure/prisma-ticket-template.repository.js';
 import type { SiteId } from '@core/shared/kernel/branded-id.js';
 import type { AppContext } from '../bootstrap/app-context.js';
+import { ConfigDrivenTransport } from './config-driven-transport.js';
 
 export interface PrintingModule {
   readonly getOrCreateTemplate: GetOrCreateTemplateUseCase;
@@ -19,16 +19,19 @@ export interface PrintingModule {
 }
 
 /**
- * Transporte activo: nulo/archivo (ADR-008) hasta que la instalacion declare
- * una impresora real. `TcpTransport` ya existe y esta probado (ver
- * `tcp-transport.spec.ts`), pero conectarlo a una impresora de verdad no se
- * puede verificar desde este entorno de desarrollo — queda para cuando haya
- * hardware a mano.
+ * Transporte activo: se elige segun `config.printing.transport` en cada
+ * impresion (`ConfigDrivenTransport`), no una sola vez al arrancar — asi
+ * Ajustes > Impresion aplica el cambio al toque. `none`/`file` caen al
+ * transporte nulo/archivo (ADR-008, sin hardware); `network` usa TCP:9100
+ * (`tcp-transport.spec.ts`); `windows-raw` usa el spooler del SO
+ * (`spooler-transport.spec.ts`) para imprimir en cualquier impresora
+ * instalada en Windows sin depender de un binding nativo de USB.
  */
 export const createPrintingModule = (context: AppContext, siteId: SiteId): PrintingModule => {
   const printJobs = new PrismaPrintJobRepository(context.database.context);
   const templates = new PrismaTicketTemplateRepository(context.database.context);
-  const transport = new NullFileTransport(
+  const transport = new ConfigDrivenTransport(
+    () => context.config.get().printing,
     join(context.paths.dataDir, 'print-previews'),
     context.clock,
     context.ids,

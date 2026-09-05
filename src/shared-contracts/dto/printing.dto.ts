@@ -40,5 +40,11 @@ export const TicketPreviewSchema = z.object({
   text: z.string(),
 });
 
+export const PrinterDeviceSchema = z.object({
+  name: z.string(),
+  displayName: z.string(),
+});
+
 export type TicketTemplateDto = z.infer<typeof TicketTemplateSchema>;
 export type PrintJobDto = z.infer<typeof PrintJobSchema>;
+export type PrinterDeviceDto = z.infer<typeof PrinterDeviceSchema>;

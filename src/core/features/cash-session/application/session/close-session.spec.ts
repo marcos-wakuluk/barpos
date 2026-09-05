@@ -94,4 +94,24 @@ describe('PeekCashSessionUseCase', () => {
     const result = await peek.execute();
     expect(isErr(result) && result.error.code).toBe('CASH_NO_OPEN_SESSION');
   });
+
+  it('informa las transferencias del turno por separado del efectivo (no tocan el cajon)', async () => {
+    const ctx = buildCashContext();
+    await new OpenCashSessionUseCase(ctx).execute({ actor: ACTOR, openingCents: 500000 });
+    ctx.cashSessions.totals = CashTotals.of({
+      cashSales: Money.fromCents(300000),
+      cashVoids: Money.zero(),
+      deposits: Money.zero(),
+      withdrawals: Money.zero(),
+      expenses: Money.zero(),
+      transferSales: Money.fromCents(150000),
+    });
+    const peek = new PeekCashSessionUseCase(ctx.cashSessions, ctx.deviceId);
+
+    const result = unwrap(await peek.execute());
+
+    // Efectivo esperado: apertura + ventas en efectivo, sin las transferencias.
+    expect(result.expectedCents).toBe(800000);
+    expect(result.transferCents).toBe(150000);
+  });
 });

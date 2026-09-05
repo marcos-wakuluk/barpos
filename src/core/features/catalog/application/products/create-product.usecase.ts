@@ -25,6 +25,8 @@ export interface CreateProductInput {
   readonly color?: string | null;
   readonly icon?: string | null;
   readonly isFavorite?: boolean;
+  readonly trackStock?: boolean;
+  readonly stockQty?: number | null;
 }
 
 export class CreateProductUseCase implements UseCase<CreateProductInput, ProductSummary> {
@@ -57,6 +59,8 @@ export class CreateProductUseCase implements UseCase<CreateProductInput, Product
         icon: input.icon ?? null,
         sortOrder,
         isFavorite: input.isFavorite ?? false,
+        trackStock: input.trackStock ?? false,
+        stockQty: input.stockQty ?? null,
       });
 
       await this.deps.products.save(product);

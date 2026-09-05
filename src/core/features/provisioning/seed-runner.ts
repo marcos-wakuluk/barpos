@@ -13,6 +13,8 @@ export interface SeedInput {
   readonly timezone: string;
   readonly currency: string;
   readonly now: Date;
+  /** Solo para desarrollo: ver `admin-pin.ts`. `undefined` = PIN aleatorio de siempre. */
+  readonly fixedAdminPin?: string;
 }
 
 export interface SeedReport {
@@ -35,6 +37,7 @@ const ROLE_IDS: Readonly<Record<SystemRole, string>> = {
   ADMIN: 'role-admin',
   MANAGER: 'role-manager',
   CASHIER: 'role-cashier',
+  BARMAN: 'role-barman',
 };
 
 const ADMIN_USERNAME = 'admin';
@@ -60,7 +63,7 @@ export class SeedRunner {
     const site = await this.ensureSite(input);
     const device = await this.ensureDevice(site.id, input);
     const roles = await this.ensureRoles();
-    const admin = await this.ensureAdmin(site.id, input.now);
+    const admin = await this.ensureAdmin(site.id, input.now, input.fixedAdminPin);
     const categories = await this.ensureCategories(site.id);
     const template = await this.ensureTicketTemplate(site.id);
 
@@ -154,6 +157,7 @@ export class SeedRunner {
   private async ensureAdmin(
     siteId: string,
     now: Date,
+    fixedAdminPin?: string,
   ): Promise<{ created: boolean; pin: string | null }> {
     const existing = await this.context.client.user.findUnique({
       where: { siteId_username: { siteId, username: ADMIN_USERNAME } },
@@ -162,7 +166,7 @@ export class SeedRunner {
       return { created: false, pin: null };
     }
 
-    const pin = generateAdminPin();
+    const pin = generateAdminPin(fixedAdminPin);
     await this.context.client.user.create({
       data: {
         id: this.ids.next(),

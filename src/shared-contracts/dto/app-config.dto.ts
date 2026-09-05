@@ -79,6 +79,29 @@ export const BackupConfigSchema = z.object({
   secondaryDir: z.string().default(''),
 });
 
+export const LanRoleSchema = z.enum(['STANDALONE', 'SERVER', 'CLIENT']);
+
+/**
+ * Multipuesto en LAN (docs/01-arquitectura, seccion 7).
+ *
+ * `STANDALONE` es el modo de siempre: base propia, nadie mas la toca.
+ * `SERVER` ademas escucha en `lanPort` y atiende a las `CLIENT` de la LAN.
+ * `CLIENT` no tiene base local: todo lo que no sea leer/escribir esta misma
+ * configuracion viaja por HTTP a `serverHost:serverPort`.
+ *
+ * Cambiar de rol se guarda como cualquier otro ajuste, pero solo se aplica
+ * en el proximo arranque (que base usa el proceso se decide una vez, al
+ * bootear) — la UI de Ajustes lo deja explicito y pide reiniciar.
+ */
+export const NetworkConfigSchema = z.object({
+  role: LanRoleSchema.default('STANDALONE'),
+  /** Puerto donde el SERVER escucha. Solo importa en ese rol. */
+  lanPort: z.number().int().min(1).max(65_535).default(4780),
+  /** Direccion del SERVER. Solo importa en rol CLIENT. */
+  serverHost: z.string().default(''),
+  serverPort: z.number().int().min(1).max(65_535).default(4780),
+});
+
 export const UiConfigSchema = z.object({
   reducedMotion: z.boolean().default(false),
   performanceMode: z.boolean().default(false),
@@ -94,6 +117,7 @@ export const AppConfigSchema = z.object({
   logging: LoggingConfigSchema.prefault({}),
   backup: BackupConfigSchema.prefault({}),
   ui: UiConfigSchema.prefault({}),
+  network: NetworkConfigSchema.prefault({}),
 });
 
 /**
@@ -109,8 +133,12 @@ export const AppConfigPatchSchema = z.object({
   logging: LoggingConfigSchema.partial().optional(),
   backup: BackupConfigSchema.partial().optional(),
   ui: UiConfigSchema.partial().optional(),
+  network: NetworkConfigSchema.partial().optional(),
 });
 
+export type LanRole = z.infer<typeof LanRoleSchema>;
+export type PrintingConfig = z.infer<typeof PrintingConfigSchema>;
+export type PrinterTransport = z.infer<typeof PrinterTransportSchema>;
 export type AppConfig = z.infer<typeof AppConfigSchema>;
 export type AppConfigPatch = z.infer<typeof AppConfigPatchSchema>;
 

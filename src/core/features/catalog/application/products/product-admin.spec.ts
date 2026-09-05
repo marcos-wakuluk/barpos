@@ -15,6 +15,7 @@ import { ChangePriceUseCase } from './change-price.usecase.js';
 import { CreateProductUseCase } from './create-product.usecase.js';
 import { ListProductsUseCase } from './list-products.usecase.js';
 import { UpdateProductUseCase } from './update-product.usecase.js';
+import { UpdateStockUseCase } from './update-stock.usecase.js';
 
 type Context = ReturnType<typeof buildCatalogContext>;
 
@@ -165,6 +166,47 @@ describe('ArchiveProductUseCase', () => {
 
     const summary = unwrap(await archive.execute({ actor: ACTOR, productId: PRODUCT_IDS.quilmes }));
     expect(summary.isSellable).toBe(false);
+  });
+});
+
+describe('UpdateStockUseCase', () => {
+  let ctx: Context;
+  let updateStock: UpdateStockUseCase;
+
+  beforeEach(() => {
+    ctx = withCategories(buildCatalogContext());
+    ctx.products.seed(buildProduct({ trackStock: true, stockQty: 10 }));
+    updateStock = new UpdateStockUseCase(ctx);
+  });
+
+  it('fija el stock y lo deja auditado', async () => {
+    const summary = unwrap(
+      await updateStock.execute({ actor: ACTOR, productId: PRODUCT_IDS.quilmes, stockQty: 25 }),
+    );
+
+    expect(summary.trackStock).toBe(true);
+    expect(summary.stockQty).toBe(25);
+    expect(summary.isInStock).toBe(true);
+    expect(ctx.audit.actions()).toContain('product.stock.changed');
+  });
+
+  it('falla si el producto no existe', async () => {
+    const result = await updateStock.execute({
+      actor: ACTOR,
+      productId: asId('no-existe'),
+      stockQty: 5,
+    });
+    expect(isErr(result) && result.error.code).toBe('CATALOG_PRODUCT_NOT_FOUND');
+  });
+
+  it('falla si el producto no controla stock', async () => {
+    ctx.products.seed(buildProduct({}));
+    const result = await updateStock.execute({
+      actor: ACTOR,
+      productId: PRODUCT_IDS.quilmes,
+      stockQty: 5,
+    });
+    expect(isErr(result)).toBe(true);
   });
 });
 

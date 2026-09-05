@@ -2,7 +2,6 @@ import { app, BrowserWindow, dialog } from 'electron';
 import { createAppContext, disposeAppContext, type AppContext } from './bootstrap/app-context.js';
 import {
   createApplication,
-  startIdleWatcher,
   startPrintQueueWatcher,
   type Application,
 } from './bootstrap/application.js';
@@ -20,12 +19,16 @@ import { registerSystemHandlers } from './ipc/handlers/system.handlers.js';
 import { registerUserHandlers } from './ipc/handlers/users.handlers.js';
 import { IpcRouter } from './ipc/ipc-router.js';
 import { accessMiddleware, loggingMiddleware } from './ipc/middlewares/index.js';
+import { bootstrapClient } from './bootstrap/client-bootstrap.js';
+import { peekNetworkRole } from './bootstrap/network-role.js';
+import { LanServer } from './lan/lan-server.js';
 import { createMainWindow } from './windows/main-window.js';
 
 const APP_USER_MODEL_ID = 'app.barpos.pos';
 
 let context: AppContext | null = null;
 let application: Application | null = null;
+let clientStop: (() => void) | null = null;
 const stoppers: (() => void)[] = [];
 let shuttingDown = false;
 
@@ -67,6 +70,11 @@ const fatal = (error: unknown): void => {
 };
 
 const bootstrap = async (): Promise<void> => {
+  if (peekNetworkRole() === 'CLIENT') {
+    clientStop = bootstrapClient();
+    return;
+  }
+
   context = await createAppContext();
   application = await createApplication(context, context.domain);
 
@@ -90,9 +98,23 @@ const bootstrap = async (): Promise<void> => {
   registerCompanyHandlers(router, application);
   router.listen();
 
+  if (context.config.get().network.role === 'SERVER') {
+    const lan = new LanServer({
+      router,
+      login: application.auth.login,
+      logger: context.logger,
+      port: context.config.get().network.lanPort,
+    });
+    await lan.start();
+    stoppers.push(() => {
+      void lan.stop();
+    });
+  }
+
   stoppers.push(
     startHeartbeat(context, application.events),
-    startIdleWatcher(application),
+    // Cierre de sesion por inactividad: desactivado a pedido (el operador
+    // prefiere que la sesion quede abierta sin limite de tiempo).
     startPrintQueueWatcher(application),
   );
 
@@ -103,10 +125,21 @@ const bootstrap = async (): Promise<void> => {
 };
 
 const shutdown = async (): Promise<void> => {
-  if (shuttingDown || context === null) {
+  if (shuttingDown) {
     return;
   }
   shuttingDown = true;
+
+  if (clientStop !== null) {
+    clientStop();
+    clientStop = null;
+    return;
+  }
+
+  if (context === null) {
+    shuttingDown = false;
+    return;
+  }
 
   for (const stop of stoppers) {
     stop();
@@ -144,7 +177,7 @@ app.on('window-all-closed', () => {
 
 // El apagado ordenado se hace una sola vez y bloquea la salida hasta terminar.
 app.on('before-quit', (event) => {
-  if (shuttingDown || context === null) {
+  if (shuttingDown || (context === null && clientStop === null)) {
     return;
   }
   event.preventDefault();

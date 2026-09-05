@@ -7,6 +7,7 @@ import { CategoriesPage } from '../features/catalog/CategoriesPage.js';
 import { CompanyPage } from '../features/company/CompanyPage.js';
 import { ProductsPage } from '../features/catalog/ProductsPage.js';
 import { DiagnosticsPage } from '../features/diagnostics/DiagnosticsPage.js';
+import { NetworkPage } from '../features/network/NetworkPage.js';
 import { OnboardingPage } from '../features/onboarding/OnboardingPage.js';
 import { PosPage } from '../features/pos/PosPage.js';
 import { PrintingPage } from '../features/printing/PrintingPage.js';
@@ -94,6 +95,14 @@ export const App = (): React.JSX.Element => (
                 element={
                   <RequirePermission permission="settings.manage">
                     <CompanyPage />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="/red"
+                element={
+                  <RequirePermission permission="settings.manage">
+                    <NetworkPage />
                   </RequirePermission>
                 }
               />

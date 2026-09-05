@@ -9,6 +9,7 @@ import {
   normalizeSku,
   assertSellablePrice,
 } from './product.rules.js';
+import { Stock } from './stock.vo.js';
 
 export interface ProductSnapshot {
   readonly id: ProductId;
@@ -24,10 +25,14 @@ export interface ProductSnapshot {
   readonly sortOrder: number;
   readonly isActive: boolean;
   readonly isFavorite: boolean;
+  readonly trackStock: boolean;
+  readonly stockQty: number | null;
   readonly deletedAt: Date | null;
 }
 
-type ProductState = { -readonly [K in keyof ProductSnapshot]: ProductSnapshot[K] };
+type ProductState = {
+  -readonly [K in Exclude<keyof ProductSnapshot, 'trackStock' | 'stockQty'>]: ProductSnapshot[K];
+} & { stock: Stock };
 
 export class Product extends AggregateRoot<ProductId> {
   private constructor(private readonly state: ProductState) {
@@ -46,7 +51,10 @@ export class Product extends AggregateRoot<ProductId> {
     icon?: string | null;
     sortOrder?: number;
     isFavorite?: boolean;
+    trackStock?: boolean;
+    stockQty?: number | null;
   }): Product {
+    const stock = Stock.from(input.trackStock ?? false, input.stockQty ?? null);
     return new Product({
       id: input.id,
       siteId: input.siteId,
@@ -62,11 +70,12 @@ export class Product extends AggregateRoot<ProductId> {
       isActive: true,
       isFavorite: input.isFavorite ?? false,
       deletedAt: null,
+      stock,
     });
   }
 
   static fromSnapshot(snapshot: ProductSnapshot): Product {
-    return new Product({ ...snapshot });
+    return new Product({ ...snapshot, stock: Stock.from(snapshot.trackStock, snapshot.stockQty) });
   }
 
   get siteId(): SiteId {
@@ -120,6 +129,45 @@ export class Product extends AggregateRoot<ProductId> {
   /** Lo que se pinta en el boton gigante. Cae al nombre si no hay alias corto. */
   get buttonLabel(): string {
     return (this.state.shortName ?? this.state.name).toUpperCase();
+  }
+
+  get trackStock(): boolean {
+    return this.state.stock.isTracked;
+  }
+
+  get stockQty(): number | null {
+    return this.state.stock.quantity;
+  }
+
+  /** Sin stock no se puede vender si el producto lleva control de stock. */
+  get isInStock(): boolean {
+    return this.state.stock.inStock;
+  }
+
+  /**
+   * Activa o desactiva el control de stock. Al activarlo, un producto sin
+   * cantidad declarada arranca en 0.
+   */
+  setTrackStock(trackStock: boolean): void {
+    this.state.stock = this.state.stock.setTracking(trackStock);
+  }
+
+  /** Ajusta el stock en caida: no suma ni resta, fija el valor. */
+  setStock(qty: number): void {
+    if (!this.state.stock.isTracked) {
+      throw CatalogErrors.stockNotTracked();
+    }
+    this.state.stock = this.state.stock.setQty(qty);
+  }
+
+  /** Resta stock por una venta. Soporta negativos si se permitio vender de mas. */
+  decrementStock(by: number): void {
+    this.state.stock = this.state.stock.decrement(by);
+  }
+
+  /** Repone stock cuando una venta se anula. */
+  incrementStock(by: number): void {
+    this.state.stock = this.state.stock.increment(by);
   }
 
   /**
@@ -201,6 +249,7 @@ export class Product extends AggregateRoot<ProductId> {
   }
 
   toSnapshot(): ProductSnapshot {
-    return { ...this.state };
+    const { stock, ...rest } = this.state;
+    return { ...rest, trackStock: stock.isTracked, stockQty: stock.quantity };
   }
 }

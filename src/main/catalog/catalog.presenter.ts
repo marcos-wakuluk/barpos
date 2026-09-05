@@ -26,4 +26,7 @@ export const toProductDto = (product: ProductSummary): ProductSummaryDto => ({
   isActive: product.isActive,
   isFavorite: product.isFavorite,
   isSellable: product.isSellable,
+  trackStock: product.trackStock,
+  stockQty: product.stockQty,
+  isInStock: product.isInStock,
 });

@@ -22,6 +22,7 @@ interface TotalsRow {
   deposits: number | bigint | null;
   withdrawals: number | bigint | null;
   expenses: number | bigint | null;
+  transferSales: number | bigint | null;
 }
 
 const cents = (value: number | bigint | null): Money => Money.fromCents(Number(value ?? 0));
@@ -88,15 +89,28 @@ export class PrismaCashSessionRepository implements CashSessionRepository {
         (SELECT COALESCE(SUM(amountCents), 0) FROM cash_movements
           WHERE sessionId = ${sessionId} AND type = 'WITHDRAWAL') AS withdrawals,
         (SELECT COALESCE(SUM(amountCents), 0) FROM cash_movements
-          WHERE sessionId = ${sessionId} AND type = 'EXPENSE') AS expenses
+          WHERE sessionId = ${sessionId} AND type = 'EXPENSE') AS expenses,
+        (SELECT COALESCE(SUM(CASE WHEN s.type = 'SALE' THEN p.amountCents ELSE -p.amountCents END), 0)
+           FROM payments p JOIN sales s ON s.id = p.saleId
+          WHERE s.sessionId = ${sessionId} AND p.method = 'TRANSFER') AS transferSales
     `;
 
+    const row: TotalsRow = totals ?? {
+      cashSales: 0,
+      cashVoids: 0,
+      deposits: 0,
+      withdrawals: 0,
+      expenses: 0,
+      transferSales: 0,
+    };
+
     return CashTotals.of({
-      cashSales: cents(totals?.cashSales ?? 0),
-      cashVoids: cents(totals?.cashVoids ?? 0),
-      deposits: cents(totals?.deposits ?? 0),
-      withdrawals: cents(totals?.withdrawals ?? 0),
-      expenses: cents(totals?.expenses ?? 0),
+      cashSales: cents(row.cashSales),
+      cashVoids: cents(row.cashVoids),
+      deposits: cents(row.deposits),
+      withdrawals: cents(row.withdrawals),
+      expenses: cents(row.expenses),
+      transferSales: cents(row.transferSales),
     });
   }
 

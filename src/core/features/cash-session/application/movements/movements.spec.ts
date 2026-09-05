@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { asId, type UserId } from '../../../../shared/kernel/branded-id.js';
+import { CashTotals } from '../../domain/cash-totals.vo.js';
+import { Money } from '../../../../shared/domain/money.js';
 import { isErr, unwrap } from '../../../../shared/kernel/result.js';
 import type { AuthSession } from '../../../auth/application/auth-session.js';
 import { CashMovementType } from '../../domain/cash-movement.entity.js';
@@ -85,6 +87,65 @@ describe('AddMovementUseCase', () => {
         reason: '  ',
       }),
     ).rejects.toThrow();
+  });
+
+  it('rechaza un retiro mayor al efectivo disponible en el cajon', async () => {
+    // Apertura de 500000 y nada mas: no hay 600000 para retirar.
+    const result = await add.execute({
+      actor: ACTOR,
+      type: CashMovementType.WITHDRAWAL,
+      amountCents: 600000,
+      reason: 'Intento de retiro grande',
+    });
+
+    expect(isErr(result) && result.error.code).toBe('CASH_INSUFFICIENT_FUNDS');
+    expect(ctx.cashSessions.movements).toHaveLength(0);
+  });
+
+  it('no cuenta las transferencias como efectivo disponible para retirar', async () => {
+    ctx.cashSessions.totals = CashTotals.of({
+      cashSales: Money.zero(),
+      cashVoids: Money.zero(),
+      deposits: Money.zero(),
+      withdrawals: Money.zero(),
+      expenses: Money.zero(),
+      transferSales: Money.fromCents(1_000_000),
+    });
+
+    // Efectivo disponible sigue siendo la apertura (500000): las
+    // transferencias no entran al cajon fisico.
+    const result = await add.execute({
+      actor: ACTOR,
+      type: CashMovementType.WITHDRAWAL,
+      amountCents: 600000,
+      reason: 'Retiro que cuenta con las transferencias por error',
+    });
+
+    expect(isErr(result) && result.error.code).toBe('CASH_INSUFFICIENT_FUNDS');
+  });
+
+  it('un gasto tampoco puede superar el efectivo disponible', async () => {
+    const result = await add.execute({
+      actor: ACTOR,
+      type: CashMovementType.EXPENSE,
+      amountCents: 600000,
+      reason: 'Gasto grande',
+    });
+
+    expect(isErr(result) && result.error.code).toBe('CASH_INSUFFICIENT_FUNDS');
+  });
+
+  it('un ingreso no esta limitado por el efectivo disponible', async () => {
+    const summary = unwrap(
+      await add.execute({
+        actor: ACTOR,
+        type: CashMovementType.DEPOSIT,
+        amountCents: 10_000_000,
+        reason: 'Refuerzo grande',
+      }),
+    );
+
+    expect(summary.amountCents).toBe(10_000_000);
   });
 });
 

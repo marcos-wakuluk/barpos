@@ -16,8 +16,9 @@ const ITEMS: readonly NavItem[] = [
   { to: '/backups', label: 'Backups', permission: 'backup.manage' },
   { to: '/impresion', label: 'Impresion', permission: 'settings.manage' },
   { to: '/empresa', label: 'Empresa', permission: 'settings.manage' },
+  { to: '/red', label: 'Red', permission: 'settings.manage' },
   { to: '/categorias', label: 'Categorias', permission: 'catalog.write' },
-  { to: '/productos', label: 'Productos', permission: 'catalog.write' },
+  { to: '/productos', label: 'Productos', permission: 'catalog.read' },
   { to: '/diagnostico', label: 'Estado' },
   ...(FEATURE_MULTI_USER
     ? [{ to: '/usuarios', label: 'Usuarios', permission: 'user.manage' }]

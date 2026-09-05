@@ -19,12 +19,12 @@ export const TicketPanel = ({
   onUndo,
   onCharge,
 }: Props): React.JSX.Element => (
-  <Stack gap="sm" h="100%">
+  <Stack gap="sm" style={{ flexShrink: 0 }}>
     <Text fw={700} size="lg">
       Ticket
     </Text>
 
-    <ScrollArea style={{ flex: 1 }}>
+    <ScrollArea.Autosize mah={280}>
       {lines.length === 0 ? (
         <Text c="dimmed" size="sm">
           Toca un producto para agregarlo
@@ -43,7 +43,7 @@ export const TicketPanel = ({
           ))}
         </Stack>
       )}
-    </ScrollArea>
+    </ScrollArea.Autosize>
 
     <Divider />
 

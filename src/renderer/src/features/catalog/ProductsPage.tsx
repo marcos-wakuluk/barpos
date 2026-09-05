@@ -1,65 +1,24 @@
-import { useState } from 'react';
 import { Alert, Button, Card, Group, Loader, Stack, Text, Title } from '@mantine/core';
-import type { ProductSummaryDto } from '@contracts/dto/catalog.dto.js';
-import { IpcCallError } from '@contracts/ipc/error.js';
+import { useCan } from '../../stores/session.store.js';
 import { useIpcQuery } from '../../shared/hooks/useIpcQuery.js';
-import { invoke } from '../../shared/lib/ipc.js';
-import { ProductFormModal, type ProductFormValues } from './components/ProductFormModal.js';
+import { ProductFormModal } from './components/ProductFormModal.js';
+import { StockFormModal } from './components/StockFormModal.js';
 import { ProductsTable } from './components/ProductsTable.js';
+import { useProductsPage } from './useProductsPage.js';
 
-/** ABM de productos. Requiere el permiso `catalog.write` para mutar. */
+/** ABM de productos. Mutar requiere `catalog.write`; gestionar stock, `catalog.stock`. */
 export const ProductsPage = (): React.JSX.Element => {
+  const can = useCan();
   const products = useIpcQuery('catalog.products.list');
   const categories = useIpcQuery('catalog.categories.list');
+  const state = useProductsPage(products.refetch);
 
-  const [opened, setOpened] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const describe = (cause: unknown, fallback: string): string =>
-    cause instanceof IpcCallError ? cause.message : fallback;
+  const canWrite = can('catalog.write');
+  const canStock = can('catalog.stock');
+  const canPrice = can('catalog.price');
 
   const categoryName = (categoryId: string): string =>
     categories.data?.find((c) => c.id === categoryId)?.name ?? 'Sin categoria';
-
-  const create = (values: ProductFormValues): void => {
-    setSaving(true);
-    setFormError(null);
-    invoke('catalog.products.create', values)
-      .then(() => {
-        setOpened(false);
-        products.refetch();
-      })
-      .catch((cause: unknown) => {
-        setFormError(describe(cause, 'No se pudo crear el producto'));
-      })
-      .finally(() => {
-        setSaving(false);
-      });
-  };
-
-  const toggleActive = (product: ProductSummaryDto): void => {
-    setActionError(null);
-    invoke('catalog.products.update', { productId: product.id, isActive: !product.isActive })
-      .then(() => {
-        products.refetch();
-      })
-      .catch((cause: unknown) => {
-        setActionError(describe(cause, 'No se pudo actualizar el producto'));
-      });
-  };
-
-  const archive = (product: ProductSummaryDto): void => {
-    setActionError(null);
-    invoke('catalog.products.archive', { productId: product.id })
-      .then(() => {
-        products.refetch();
-      })
-      .catch((cause: unknown) => {
-        setActionError(describe(cause, 'No se pudo archivar el producto'));
-      });
-  };
 
   if (products.loading && products.data === null) {
     return (
@@ -75,23 +34,19 @@ export const ProductsPage = (): React.JSX.Element => {
         <div>
           <Title order={2}>Productos</Title>
           <Text c="dimmed" size="sm">
-            Lo que se vende, con su precio vigente
+            Lo que se vende, con su precio y stock
           </Text>
         </div>
-        <Button
-          disabled={(categories.data ?? []).length === 0}
-          onClick={() => {
-            setFormError(null);
-            setOpened(true);
-          }}
-        >
-          Nuevo producto
-        </Button>
+        {canWrite && (
+          <Button disabled={(categories.data ?? []).length === 0} onClick={state.openForm}>
+            Nuevo producto
+          </Button>
+        )}
       </Group>
 
-      {actionError !== null && (
+      {state.actionError !== null && (
         <Alert color="red" title="No se pudo completar la accion">
-          {actionError}
+          {state.actionError}
         </Alert>
       )}
 
@@ -99,20 +54,34 @@ export const ProductsPage = (): React.JSX.Element => {
         <ProductsTable
           products={products.data ?? []}
           categoryName={categoryName}
-          onToggleActive={toggleActive}
-          onArchive={archive}
+          canManageStock={canStock}
+          canEdit={canWrite}
+          onEdit={state.openEdit}
+          onToggleActive={state.toggleActive}
+          onArchive={state.archive}
+          onManageStock={state.openStock}
         />
       </Card>
 
       <ProductFormModal
-        opened={opened}
+        key={state.editTarget?.id ?? 'create'}
+        opened={state.opened}
         categories={categories.data ?? []}
-        error={formError}
-        saving={saving}
-        onClose={() => {
-          setOpened(false);
-        }}
-        onSubmit={create}
+        product={state.editTarget}
+        canChangePrice={canPrice}
+        error={state.formError}
+        saving={state.saving}
+        onClose={state.closeForm}
+        onSubmit={state.save}
+      />
+
+      <StockFormModal
+        opened={state.stockTarget !== null}
+        product={state.stockTarget}
+        error={state.formError}
+        saving={state.saving}
+        onClose={state.closeStock}
+        onSubmit={state.updateStock}
       />
     </Stack>
   );

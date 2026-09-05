@@ -109,16 +109,21 @@ const useCloseActions = (session: IpcQueryState<unknown>): CloseActions => {
   };
 };
 
+interface PeekResult {
+  readonly expectedCents: number;
+  readonly transferCents: number;
+}
+
 interface PeekState {
   readonly peeking: boolean;
-  readonly result: number | null;
+  readonly result: PeekResult | null;
   readonly error: string | null;
   readonly run: () => void;
 }
 
 const usePeekAction = (): PeekState => {
   const [peeking, setPeeking] = useState(false);
-  const [result, setResult] = useState<number | null>(null);
+  const [result, setResult] = useState<PeekResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const run = (): void => {
@@ -126,7 +131,7 @@ const usePeekAction = (): PeekState => {
     setError(null);
     invoke('cash.session.peek')
       .then((peeked) => {
-        setResult(peeked.expectedCents);
+        setResult({ expectedCents: peeked.expectedCents, transferCents: peeked.transferCents });
       })
       .catch((cause: unknown) => {
         setError(describe(cause, 'No se pudo hacer el corte'));

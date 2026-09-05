@@ -38,4 +38,11 @@ export const CashErrors = {
       'La diferencia supera el umbral: hay que justificar el cierre',
       { differenceCents },
     ),
+
+  insufficientCash: (availableCents: number, requestedCents: number): BusinessRuleError =>
+    new BusinessRuleError(
+      'CASH_INSUFFICIENT_FUNDS',
+      'No hay suficiente efectivo en el cajon para ese movimiento',
+      { availableCents, requestedCents },
+    ),
 };

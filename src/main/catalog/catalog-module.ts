@@ -8,6 +8,7 @@ import { ChangePriceUseCase } from '@core/features/catalog/application/products/
 import { CreateProductUseCase } from '@core/features/catalog/application/products/create-product.usecase.js';
 import { ListProductsUseCase } from '@core/features/catalog/application/products/list-products.usecase.js';
 import { UpdateProductUseCase } from '@core/features/catalog/application/products/update-product.usecase.js';
+import { UpdateStockUseCase } from '@core/features/catalog/application/products/update-stock.usecase.js';
 import type { ProductAdminDependencies } from '@core/features/catalog/application/products/product-admin.deps.js';
 import type { SiteId } from '@core/shared/kernel/branded-id.js';
 import type { AppContext } from '../bootstrap/app-context.js';
@@ -22,6 +23,7 @@ export interface CatalogModule {
   readonly createProduct: CreateProductUseCase;
   readonly updateProduct: UpdateProductUseCase;
   readonly changePrice: ChangePriceUseCase;
+  readonly updateStock: UpdateStockUseCase;
   readonly archiveProduct: ArchiveProductUseCase;
 }
 
@@ -64,6 +66,7 @@ export const createCatalogModule = (
     createProduct: new CreateProductUseCase(productDeps),
     updateProduct: new UpdateProductUseCase(productDeps),
     changePrice: new ChangePriceUseCase(productDeps),
+    updateStock: new UpdateStockUseCase(productDeps),
     archiveProduct: new ArchiveProductUseCase(productDeps),
   };
 };

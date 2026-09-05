@@ -49,6 +49,8 @@ export const toProduct = (row: ProductRow): Product =>
     sortOrder: row.sortOrder,
     isActive: row.isActive,
     isFavorite: row.isFavorite,
+    trackStock: row.trackStock,
+    stockQty: row.stockQty,
     deletedAt: row.deletedAt,
   });
 
@@ -68,6 +70,8 @@ export const fromProduct = (product: Product): ProductRow => {
     sortOrder: s.sortOrder,
     isActive: s.isActive,
     isFavorite: s.isFavorite,
+    trackStock: s.trackStock,
+    stockQty: s.stockQty,
     deletedAt: s.deletedAt,
   };
 };

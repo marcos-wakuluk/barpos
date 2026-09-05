@@ -26,6 +26,8 @@ export interface UpdateProductInput {
   readonly sortOrder?: number;
   readonly isFavorite?: boolean;
   readonly isActive?: boolean;
+  readonly trackStock?: boolean;
+  readonly stockQty?: number | null;
 }
 
 export class UpdateProductUseCase implements UseCase<UpdateProductInput, ProductSummary> {
@@ -101,10 +103,7 @@ export class UpdateProductUseCase implements UseCase<UpdateProductInput, Product
       product.rename(input.name ?? product.name, input.shortName);
     }
     if (input.color !== undefined || input.icon !== undefined) {
-      product.restyle({
-        ...(input.color === undefined ? {} : { color: input.color }),
-        ...(input.icon === undefined ? {} : { icon: input.icon }),
-      });
+      product.restyle(this.restyleInput(input));
     }
     if (input.sortOrder !== undefined) {
       product.moveTo(input.sortOrder);
@@ -117,5 +116,21 @@ export class UpdateProductUseCase implements UseCase<UpdateProductInput, Product
     } else if (input.isActive === false) {
       product.deactivate();
     }
+    if (input.trackStock !== undefined) {
+      product.setTrackStock(input.trackStock);
+    }
+    if (typeof input.stockQty === 'number') {
+      product.setStock(input.stockQty);
+    }
+  }
+
+  private restyleInput(input: UpdateProductInput): {
+    color?: string | null;
+    icon?: string | null;
+  } {
+    return {
+      ...(input.color === undefined ? {} : { color: input.color }),
+      ...(input.icon === undefined ? {} : { icon: input.icon }),
+    };
   }
 }

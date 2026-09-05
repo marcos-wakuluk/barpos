@@ -34,6 +34,7 @@ export const createSalesModule = (
   const voidDeps: VoidSaleDependencies = {
     sales: repositories.sales,
     cashSessions: repositories.cashSessions,
+    products: repositories.products,
     clock: context.clock,
     ids: context.ids,
     unitOfWork,

@@ -9,6 +9,7 @@ import { ForbiddenError, type AppError } from '../../../../shared/kernel/errors.
 import { err, ok, type Result } from '../../../../shared/kernel/result.js';
 import type { AuthSession } from '../../../auth/application/auth-session.js';
 import { SalesErrors } from '../../domain/sales.errors.js';
+import type { SaleLine } from '../../domain/sale-line.vo.js';
 import type { VoidSaleDependencies } from './void-sale.deps.js';
 import { toSaleSummary, type SaleSummary } from '../register-sale/sale-summary.js';
 
@@ -44,6 +45,10 @@ export class VoidSaleUseCase implements UseCase<VoidSaleInput, SaleSummary> {
       }
 
       const now = this.deps.clock.now();
+
+      // Repone el stock de la venta original antes de registrarla como anulada.
+      await this.restoreStock(sale.lines, sale.voidsSaleId);
+
       const voidEntry = sale.voidWith({
         identity: {
           id: asId<SaleId>(this.deps.ids.next()),
@@ -80,5 +85,21 @@ export class VoidSaleUseCase implements UseCase<VoidSaleInput, SaleSummary> {
           'SALE_VOID_FORBIDDEN',
           'Solo un encargado puede anular una venta de otro cajero',
         );
+  }
+
+  /** Repone el stock descontado en la venta que se anula. */
+  private async restoreStock(lines: readonly SaleLine[], voidId: SaleId | null): Promise<void> {
+    if (voidId !== null) {
+      // Es la contrapartida de una venta ya anulada: nada para reponer.
+      return;
+    }
+    for (const line of lines) {
+      const product = await this.deps.products.findById(line.productId);
+      if (product === null) {
+        continue;
+      }
+      product.incrementStock(line.quantity);
+      await this.deps.products.save(product);
+    }
   }
 }

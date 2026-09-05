@@ -80,6 +80,8 @@ export class PrismaProductRepository implements ProductRepository {
         sortOrder: data.sortOrder,
         isActive: data.isActive,
         isFavorite: data.isFavorite,
+        trackStock: data.trackStock,
+        stockQty: data.stockQty,
         deletedAt: data.deletedAt,
       },
     });

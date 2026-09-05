@@ -56,6 +56,8 @@ export interface ProductRow {
   sortOrder: number;
   isActive: boolean;
   isFavorite: boolean;
+  trackStock: boolean;
+  stockQty: number | null;
   deletedAt: Date | null;
 }
 

@@ -14,6 +14,7 @@ export const PermissionSchema = z.enum([
   'catalog.read',
   'catalog.write',
   'catalog.price',
+  'catalog.stock',
   'report.read',
   'report.export',
   'user.manage',

@@ -183,4 +183,48 @@ describe('Product', () => {
     const p = product({ shortName: 'Fernet', sku: 'FER-01', color: '#e11d48', isFavorite: true });
     expect(Product.fromSnapshot(p.toSnapshot()).toSnapshot()).toEqual(p.toSnapshot());
   });
+
+  it('por defecto no controla stock', () => {
+    const p = product();
+    expect(p.trackStock).toBe(false);
+    expect(p.stockQty).toBeNull();
+    expect(p.isInStock).toBe(true);
+  });
+
+  it('activar el control de stock arranca en 0 si no se pasa cantidad', () => {
+    const p = product({ trackStock: true });
+    expect(p.trackStock).toBe(true);
+    expect(p.stockQty).toBe(0);
+    expect(p.isInStock).toBe(false);
+  });
+
+  it('un producto con stock 0 no esta en stock', () => {
+    const p = product({ trackStock: true, stockQty: 0 });
+    expect(p.isInStock).toBe(false);
+  });
+
+  it('descontar stock resta y reponer suma', () => {
+    const p = product({ trackStock: true, stockQty: 10 });
+    p.decrementStock(3);
+    expect(p.stockQty).toBe(7);
+    p.incrementStock(5);
+    expect(p.stockQty).toBe(12);
+  });
+
+  it('descontar y reponer no hacen nada sin control de stock', () => {
+    const p = product();
+    p.decrementStock(3);
+    p.incrementStock(3);
+    expect(p.trackStock).toBe(false);
+  });
+
+  it('fijar stock rechaza negativos o no enteros', () => {
+    const p = product({ trackStock: true });
+    expect(() => p.setStock(-1)).toThrow(BusinessRuleError);
+    expect(() => p.setStock(1.5)).toThrow(BusinessRuleError);
+  });
+
+  it('fijar stock falla si el producto no controla stock', () => {
+    expect(() => product().setStock(5)).toThrow(/no tiene control de stock/);
+  });
 });

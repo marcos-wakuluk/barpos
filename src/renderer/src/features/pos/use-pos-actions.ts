@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { IpcCallError } from '@contracts/ipc/error.js';
 import { useIpcQuery } from '../../shared/hooks/useIpcQuery.js';
 import { invoke } from '../../shared/lib/ipc.js';
+import { useSalesHistoryStore } from '../../stores/sales-history.store.js';
 import {
   addToTicket,
   removeLastLine,
@@ -44,16 +45,20 @@ const useOpenSessionAction = (refetchSession: () => void): OpenSessionState => {
   return { error, saving, run };
 };
 
+export type PaymentMethodChoice = 'CASH' | 'TRANSFER';
+
 interface TicketState {
   readonly lines: TicketLine[];
   readonly addProduct: (product: { id: string; name: string; priceCents: number }) => void;
   readonly undo: () => void;
   readonly payment: {
     readonly opened: boolean;
+    readonly method: PaymentMethodChoice;
     readonly error: string | null;
     readonly saving: boolean;
     readonly open: () => void;
     readonly close: () => void;
+    readonly setMethod: (method: PaymentMethodChoice) => void;
     readonly confirm: () => void;
   };
 }
@@ -66,6 +71,7 @@ interface TicketState {
 const useTicketAndCharge = (onSold: (sale: LastSale) => void): TicketState => {
   const [lines, setLines] = useState<TicketLine[]>([]);
   const [paymentOpened, setPaymentOpened] = useState(false);
+  const [method, setMethod] = useState<PaymentMethodChoice>('CASH');
   const [chargeError, setChargeError] = useState<string | null>(null);
   const [charging, setCharging] = useState(false);
 
@@ -73,9 +79,10 @@ const useTicketAndCharge = (onSold: (sale: LastSale) => void): TicketState => {
     setCharging(true);
     setChargeError(null);
     const amountCents = ticketTotalCents(lines);
+    const tenderedCents = method === 'CASH' ? amountCents : null;
     invoke('sales.register', {
       lines: lines.map((line) => ({ productId: line.productId, quantity: line.quantity })),
-      payments: [{ method: 'CASH', amountCents, tenderedCents: amountCents }],
+      payments: [{ method, amountCents, tenderedCents }],
       clientRequestId: crypto.randomUUID(),
     })
       .then((sale) => {
@@ -86,6 +93,7 @@ const useTicketAndCharge = (onSold: (sale: LastSale) => void): TicketState => {
           saleNumber: sale.saleNumber,
           totalCents: sale.totalCents,
           voided: false,
+          paymentMethod: sale.payments[0]?.method ?? method,
         });
       })
       .catch((cause: unknown) => {
@@ -106,15 +114,18 @@ const useTicketAndCharge = (onSold: (sale: LastSale) => void): TicketState => {
     },
     payment: {
       opened: paymentOpened,
+      method,
       error: chargeError,
       saving: charging,
       open: () => {
         setChargeError(null);
+        setMethod('CASH');
         setPaymentOpened(true);
       },
       close: () => {
         setPaymentOpened(false);
       },
+      setMethod,
       confirm: charge,
     },
   };
@@ -194,18 +205,16 @@ export const usePosActions = (): UsePosActionsResult => {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   // Historial de ventas del turno, mas reciente primero: la caja necesita ver
   // todo lo que se vendio, no solo la ultima venta, para poder anular
-  // cualquiera de ellas.
-  const [sales, setSales] = useState<LastSale[]>([]);
-  const addSale = (sale: LastSale): void => {
-    setSales((current) => [sale, ...current]);
-  };
+  // cualquiera de ellas. Vive en un store aparte (no en useState) para que
+  // sobreviva a navegar a otra pestana y volver.
+  const sales = useSalesHistoryStore((s) => s.sales);
+  const addSale = useSalesHistoryStore((s) => s.addSale);
+  const markVoided = useSalesHistoryStore((s) => s.markVoided);
 
   const open = useOpenSessionAction(session.refetch);
   const ticket = useTicketAndCharge(addSale);
   const buyNow = useBuyNow(addSale);
-  const voidSale = useVoidSaleAction((saleId) => {
-    setSales((current) => current.map((s) => (s.id === saleId ? { ...s, voided: true } : s)));
-  });
+  const voidSale = useVoidSaleAction(markVoided);
 
   return {
     session,

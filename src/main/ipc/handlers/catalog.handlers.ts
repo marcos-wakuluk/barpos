@@ -90,6 +90,8 @@ const registerProductHandlers = (router: IpcRouter, app: Application): void => {
             color: input.color ?? null,
             icon: input.icon ?? null,
             isFavorite: input.isFavorite ?? false,
+            trackStock: input.trackStock ?? false,
+            stockQty: input.stockQty ?? null,
           }),
         ),
       ),
@@ -97,6 +99,18 @@ const registerProductHandlers = (router: IpcRouter, app: Application): void => {
 
     .register('catalog.products.update', async (input, ctx) =>
       toProductDto(unwrap(await catalog.updateProduct.execute(toUpdateProductInput(input, ctx)))),
+    )
+
+    .register('catalog.products.updateStock', async (input, ctx) =>
+      toProductDto(
+        unwrap(
+          await catalog.updateStock.execute({
+            actor: actorOf(ctx),
+            productId: asId<ProductId>(input.productId),
+            stockQty: input.stockQty,
+          }),
+        ),
+      ),
     );
 
   registerProductLifecycleHandlers(router, app);
@@ -117,6 +131,8 @@ const toUpdateProductInput = (
   sortOrder?: number;
   isFavorite?: boolean;
   isActive?: boolean;
+  trackStock?: boolean;
+  stockQty?: number | null;
 } => ({
   actor: actorOf(ctx),
   productId: asId<ProductId>(input.productId),
@@ -129,6 +145,8 @@ const toUpdateProductInput = (
   ...(input.sortOrder === undefined ? {} : { sortOrder: input.sortOrder }),
   ...(input.isFavorite === undefined ? {} : { isFavorite: input.isFavorite }),
   ...(input.isActive === undefined ? {} : { isActive: input.isActive }),
+  ...(input.trackStock === undefined ? {} : { trackStock: input.trackStock }),
+  ...(input.stockQty === undefined ? {} : { stockQty: input.stockQty }),
 });
 
 const registerProductLifecycleHandlers = (router: IpcRouter, app: Application): void => {

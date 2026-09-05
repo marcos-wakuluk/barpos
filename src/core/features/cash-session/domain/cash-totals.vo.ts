@@ -13,6 +13,15 @@ export interface CashTotalsInput {
   readonly deposits: Money;
   readonly withdrawals: Money;
   readonly expenses: Money;
+  /**
+   * Neto de ventas por transferencia del turno (ventas menos anulaciones).
+   * Puramente informativo para el Corte X (el operador necesita saber cuanto
+   * entro por cada medio para poder discriminar cuanto retirar en efectivo):
+   * no participa de `expectedCash`, que sigue siendo solo lo que toca el
+   * cajon fisico. Opcional para no romper a quien ya construye `CashTotals`
+   * sin este dato (docs/04: los medios electronicos van aparte).
+   */
+  readonly transferSales?: Money;
 }
 
 export class CashTotals {
@@ -21,7 +30,7 @@ export class CashTotals {
   }
 
   static of(input: CashTotalsInput): CashTotals {
-    return new CashTotals(input);
+    return new CashTotals({ ...input, transferSales: input.transferSales ?? Money.zero() });
   }
 
   static zero(): CashTotals {
@@ -31,6 +40,7 @@ export class CashTotals {
       deposits: Money.zero(),
       withdrawals: Money.zero(),
       expenses: Money.zero(),
+      transferSales: Money.zero(),
     });
   }
 
@@ -48,6 +58,9 @@ export class CashTotals {
   }
   get expenses(): Money {
     return this.state.expenses;
+  }
+  get transferSales(): Money {
+    return this.state.transferSales ?? Money.zero();
   }
 
   /**

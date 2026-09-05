@@ -1,11 +1,14 @@
-import { Alert, Button, Group, Modal, Stack, Text } from '@mantine/core';
+import { Alert, Button, Group, Modal, SegmentedControl, Stack, Text } from '@mantine/core';
 import { formatMoney } from '../../../shared/lib/format.js';
 import type { BuyNowProduct } from '../use-buy-now.js';
+import type { PaymentMethodChoice } from '../use-pos-actions.js';
 
 interface Props {
   readonly product: BuyNowProduct | null;
+  readonly method: PaymentMethodChoice;
   readonly error: string | null;
   readonly saving: boolean;
+  readonly onMethodChange: (method: PaymentMethodChoice) => void;
   readonly onCancel: () => void;
   readonly onConfirm: () => void;
 }
@@ -19,8 +22,10 @@ interface Props {
  */
 export const BuyNowConfirmModal = ({
   product,
+  method,
   error,
   saving,
+  onMethodChange,
   onCancel,
   onConfirm,
 }: Props): React.JSX.Element => (
@@ -44,8 +49,21 @@ export const BuyNowConfirmModal = ({
       )}
 
       <Text size="sm" c="dimmed" ta="center">
-        Se cobra en efectivo por el importe exacto y el ticket se imprime solo.
+        Se cobra el importe exacto y el ticket se imprime solo.
       </Text>
+
+      <SegmentedControl
+        size="md"
+        fullWidth
+        value={method}
+        onChange={(value) => {
+          onMethodChange(value === 'TRANSFER' ? 'TRANSFER' : 'CASH');
+        }}
+        data={[
+          { value: 'CASH', label: 'Efectivo' },
+          { value: 'TRANSFER', label: 'Transferencia' },
+        ]}
+      />
 
       <Group grow>
         <Button variant="default" disabled={saving} onClick={onCancel}>
