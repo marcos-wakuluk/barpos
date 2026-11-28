@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog } from 'electron';
 import { createAppContext, disposeAppContext, type AppContext } from './bootstrap/app-context.js';
 import {
   createApplication,
+  startBackupScheduler,
   startPrintQueueWatcher,
   type Application,
 } from './bootstrap/application.js';
@@ -116,6 +117,7 @@ const bootstrap = async (): Promise<void> => {
     // Cierre de sesion por inactividad: desactivado a pedido (el operador
     // prefiere que la sesion quede abierta sin limite de tiempo).
     startPrintQueueWatcher(application),
+    startBackupScheduler(application),
   );
 
   createMainWindow();
@@ -145,6 +147,7 @@ const shutdown = async (): Promise<void> => {
     stop();
   }
   application?.session.end('logout');
+  await application?.backup.automatic.whenIdle();
   await disposeAppContext(context);
   context = null;
   application = null;

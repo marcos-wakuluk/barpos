@@ -158,8 +158,8 @@ export const NetworkPage = (): React.JSX.Element => {
       <Stack gap="lg">
         <Title order={2}>Red (varias PC)</Title>
         <Text c="dimmed" size="sm">
-          Para vender desde mas de una maquina en el mismo local. Una PC es el
-          servidor (tiene la base real) y las demas se conectan a ella.
+          Para vender desde mas de una maquina en el mismo local. Una PC es el servidor (tiene la
+          base real) y las demas se conectan a ella.
         </Text>
 
         {settings.error !== null && (
@@ -174,8 +174,7 @@ export const NetworkPage = (): React.JSX.Element => {
         )}
         {saved && (
           <Alert color="yellow" title="Guardado">
-            Cerra y volve a abrir BarPOS en esta PC para que el cambio de rol
-            tenga efecto.
+            Cerra y volve a abrir BarPOS en esta PC para que el cambio de rol tenga efecto.
           </Alert>
         )}
 

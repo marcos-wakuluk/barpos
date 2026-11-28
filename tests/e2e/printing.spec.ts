@@ -48,15 +48,11 @@ test('un ticket de prueba se encola y termina impreso', async () => {
 
   // El watcher de la cola procesa cada 5s con el transporte nulo/archivo, que
   // nunca falla: hay que darle tiempo real, no solo esperar un evento de UI.
-  await expect
-    .poll(
-      async () => {
-        await window.reload();
-        await window.getByRole('link', { name: 'Impresion' }).click();
-        const badges = await window.getByText('Impreso').count();
-        return badges;
-      },
-      { timeout: 20_000, intervals: [2000, 2000, 2000, 2000, 2000] },
-    )
-    .toBeGreaterThan(0);
+  // `count()` no espera: justo despues de recargar la lista todavia no llego.
+  // Se le da a cada intento tiempo para pintarla antes de volver a recargar.
+  await expect(async () => {
+    await window.reload();
+    await window.getByRole('link', { name: 'Impresion' }).click();
+    await expect(window.getByText('Impreso').first()).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 20_000 });
 });

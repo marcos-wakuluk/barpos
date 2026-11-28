@@ -35,7 +35,8 @@ const stockQtyDescription = (isEdit: boolean): string | undefined =>
 
 const modalTitle = (isEdit: boolean): string => (isEdit ? 'Editar producto' : 'Nuevo producto');
 
-const errorTitle = (isEdit: boolean): string => (isEdit ? 'No se pudo guardar' : 'No se pudo crear');
+const errorTitle = (isEdit: boolean): string =>
+  isEdit ? 'No se pudo guardar' : 'No se pudo crear';
 
 const submitLabel = (isEdit: boolean): string => (isEdit ? 'Guardar cambios' : 'Crear producto');
 
@@ -60,9 +61,7 @@ interface FormFields {
 const useFormFields = (product: ProductSummaryDto | null): FormFields => {
   const [name, setName] = useState(product?.name ?? '');
   const [categoryId, setCategoryId] = useState<string | null>(product?.categoryId ?? null);
-  const [price, setPrice] = useState<number | ''>(
-    product !== null ? product.priceCents / 100 : '',
-  );
+  const [price, setPrice] = useState<number | ''>(product !== null ? product.priceCents / 100 : '');
   const [trackStock, setTrackStock] = useState(product?.trackStock ?? false);
   const [stockQty, setStockQty] = useState<number | ''>(product?.stockQty ?? 0);
 
@@ -107,13 +106,7 @@ export const ProductFormModal = ({
   const priceLocked = isEdit && !canChangePrice;
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title={modalTitle(isEdit)}
-      size="sm"
-      centered
-    >
+    <Modal opened={opened} onClose={onClose} title={modalTitle(isEdit)} size="sm" centered>
       <Stack gap="md">
         {error !== null && (
           <Alert color="red" title={errorTitle(isEdit)}>

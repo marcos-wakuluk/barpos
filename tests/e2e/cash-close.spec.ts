@@ -38,7 +38,7 @@ test('el corte X informa el efectivo esperado sin cerrar el turno', async () => 
   await window.getByRole('link', { name: 'Caja' }).click();
 
   await window.getByRole('button', { name: 'Consultar' }).click();
-  await expect(window.getByText(/Efectivo esperado en el cajon ahora mismo/)).toBeVisible({
+  await expect(window.getByText(/Efectivo en el cajon ahora mismo/)).toBeVisible({
     timeout: 10_000,
   });
 
@@ -55,6 +55,14 @@ test('cierra la caja con arqueo ciego y sin diferencia', async () => {
   await modal.getByRole('button', { name: 'Cerrar turno' }).click();
 
   await expect(window.getByText('Turno cerrado')).toBeVisible({ timeout: 10_000 });
+});
+
+test('cerrar la caja deja un backup automatico verificado', async () => {
+  const { window } = launched;
+  await window.getByRole('link', { name: 'Backups' }).click();
+
+  await expect(window.getByRole('cell', { name: 'Automatico' })).toBeVisible({ timeout: 10_000 });
+  await expect(window.getByText('Verificado')).toBeVisible();
 });
 
 test('sin turno abierto, la pantalla de venta vuelve a pedir abrir caja', async () => {

@@ -137,6 +137,28 @@ export const startPrintQueueWatcher = (app: Application): (() => void) => {
   };
 };
 
+/**
+ * Backup diario. Se revisa seguido en vez de programar una hora exacta: si la
+ * PC estaba apagada, la copia pendiente se hace al poco de prenderla.
+ */
+export const startBackupScheduler = (app: Application): (() => void) => {
+  const FIRST_CHECK_MS = 60_000;
+  const CHECK_INTERVAL_MS = 10 * 60_000;
+
+  const check = (): void => {
+    void app.backup.automatic.runDailyIfDue();
+  };
+  const first = setTimeout(check, FIRST_CHECK_MS);
+  const timer = setInterval(check, CHECK_INTERVAL_MS);
+
+  first.unref();
+  timer.unref();
+  return () => {
+    clearTimeout(first);
+    clearInterval(timer);
+  };
+};
+
 export const currentSessionDto = (app: Application): ReturnType<typeof toSessionDto> | null => {
   const session = app.session.get();
   return session === null ? null : toSessionDto(session);

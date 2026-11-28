@@ -38,3 +38,20 @@ test('crea un backup y queda verificado', async () => {
 test('el boton de restaurar esta disponible para un backup verificado', async () => {
   await expect(launched.window.getByRole('button', { name: 'Restaurar' })).toBeEnabled();
 });
+
+// La limpieza corre sola despues de cada backup automatico, y ahi un error solo
+// queda en el log: por eso se la prueba aca contra la base real.
+test('la limpieza de backups viejos funciona y conserva el unico que hay', async () => {
+  const outcome = await launched.window.evaluate(async () => {
+    const scope = globalThis as unknown as {
+      barpos: { invoke: (channel: string, payload?: unknown) => Promise<unknown> };
+    };
+    return (await scope.barpos.invoke('backups.prune')) as {
+      ok: boolean;
+      data?: { deletedCount: number };
+    };
+  });
+
+  expect(outcome.ok).toBe(true);
+  expect(outcome.data?.deletedCount).toBe(0);
+});

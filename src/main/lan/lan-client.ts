@@ -33,7 +33,11 @@ export class LanClient {
     await this.post('/logout', {}, token);
   }
 
-  async invoke(channel: IpcChannel, payload: unknown, token: string | null): Promise<IpcEnvelope<unknown>> {
+  async invoke(
+    channel: IpcChannel,
+    payload: unknown,
+    token: string | null,
+  ): Promise<IpcEnvelope<unknown>> {
     return this.post('/invoke', { channel, payload }, token);
   }
 

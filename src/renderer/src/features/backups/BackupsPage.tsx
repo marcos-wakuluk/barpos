@@ -64,7 +64,7 @@ export const BackupsPage = (): React.JSX.Element => {
         <div>
           <Title order={2}>Backups</Title>
           <Text c="dimmed" size="sm">
-            Copias verificadas de la base, con restauracion guiada
+            Se crean solos al cerrar la caja y una vez por dia. Quedan guardados en esta PC.
           </Text>
         </div>
         <Button loading={creating} onClick={createBackup}>

@@ -75,13 +75,13 @@ informar que no hay ninguna disponible hasta que el proveedor publique un releas
 
 ## 7. Backups
 
-Configurá una rutina de backups manuales desde **Backups** hasta que existan backups
-automáticos programados. Cada backup se verifica al crearse (integridad de la base) y queda
-listado con su estado. Restaurar un backup es una operación guiada que archiva la base actual
-antes de reemplazarla y reinicia la aplicación — ver [`13-manual-de-usuario.md`](13-manual-de-usuario.md#8-backups).
+BarPOS hace backups automáticos al cerrar la caja y una vez por día, y también permite crearlos a
+mano desde **Backups**. Cada backup se verifica al crearse (integridad de la base) y queda listado
+con su estado. Restaurar un backup es una operación guiada que archiva la base actual antes de
+reemplazarla y reinicia la aplicación — ver [`13-manual-de-usuario.md`](13-manual-de-usuario.md#8-backups).
 
-**Recomendación mínima**: un backup manual al cerrar cada noche, hasta contar con backups
-automáticos programados.
+**Recomendación mínima**: las copias quedan en el mismo equipo, así que conviene copiar la carpeta
+de backups a un pendrive u otra PC al menos una vez por semana.
 
 ## 8. Verificación de la instalación
 

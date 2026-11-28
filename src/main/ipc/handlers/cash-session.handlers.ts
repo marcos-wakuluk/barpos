@@ -20,7 +20,7 @@ export const registerCashSessionHandlers = (router: IpcRouter, app: Application)
 };
 
 const registerSessionHandlers = (router: IpcRouter, app: Application): void => {
-  const { cashSession } = app;
+  const { cashSession, backup } = app;
 
   router
     .register('cash.session.current', async () => {
@@ -39,29 +39,32 @@ const registerSessionHandlers = (router: IpcRouter, app: Application): void => {
       ),
     )
 
-    .register('cash.session.close', async (input, ctx) =>
-      unwrap(
+    .register('cash.session.close', async (input, ctx) => {
+      const closed = unwrap(
         await cashSession.closeSession.execute({
           actor: actorOf(ctx),
           countedCents: input.countedCents,
           note: input.note ?? null,
         }),
-      ),
-    )
+      );
+      // Sin `await`: el cierre no espera a la copia ni falla si ella falla.
+      void backup.automatic.onCashClose();
+      return closed;
+    })
 
     .register('cash.session.peek', async () => unwrap(await cashSession.peekSession.execute()))
 
-    .register('cash.session.forceClose', async (input, ctx) =>
-      toCashSessionDto(
-        unwrap(
-          await cashSession.forceCloseSession.execute({
-            actor: actorOf(ctx),
-            sessionId: asId<CashSessionId>(input.sessionId),
-            reason: input.reason,
-          }),
-        ),
-      ),
-    )
+    .register('cash.session.forceClose', async (input, ctx) => {
+      const closed = unwrap(
+        await cashSession.forceCloseSession.execute({
+          actor: actorOf(ctx),
+          sessionId: asId<CashSessionId>(input.sessionId),
+          reason: input.reason,
+        }),
+      );
+      void backup.automatic.onCashClose();
+      return toCashSessionDto(closed);
+    })
 
     .register('cash.session.orphans', async () =>
       unwrap(await cashSession.listOrphanSessions.execute()).map(toCashSessionDto),

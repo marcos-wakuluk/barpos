@@ -24,7 +24,7 @@ export const BackupsTable = ({ backups, onRestore }: Props): React.JSX.Element =
         <Table.Tr key={backup.id}>
           <Table.Td>{formatDateTime(backup.createdAt)}</Table.Td>
           <Table.Td>
-            <Text size="sm">{backup.kind === 'MANUAL' ? 'Manual' : 'Programado'}</Text>
+            <Text size="sm">{backup.kind === 'MANUAL' ? 'Manual' : 'Automatico'}</Text>
           </Table.Td>
           <Table.Td>{formatBytes(backup.sizeBytes)}</Table.Td>
           <Table.Td>

@@ -102,7 +102,13 @@ o archivarlos.
 
 **Backups** (para quien administra la instalación):
 
-- **Hacer backup ahora** crea una copia verificada de la base de datos.
+- BarPOS hace una copia verificada **automáticamente al cerrar la caja** y **una vez por día**
+  (a partir de las 7:00; si la PC estaba apagada, poco después de abrir la aplicación).
+- Las copias viejas se depuran solas: queda una por día durante 7 días, después una por semana
+  durante 4 semanas y una por mes durante 12 meses.
+- Las copias se guardan **en la misma PC**. Si el disco se rompe o la roban, se pierden junto con
+  la base: copiá periódicamente la carpeta de backups a un pendrive u otro equipo.
+- **Hacer backup ahora** crea una copia verificada en el momento.
 - Cada backup queda listado con su estado: verificado o fallido.
 - **Restaurar** reemplaza la base en uso por una copia anterior. Es una acción que reinicia la
   aplicación y pide escribir una palabra de confirmación a propósito: no hay deshacer una vez
